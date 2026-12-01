@@ -1,12 +1,22 @@
 from contextlib import closing
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException,Depends
 from pydantic import BaseModel
 from psycopg2.extras import RealDictCursor
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
+from api import get_current_user
 
 router = APIRouter()
-
+class CommentCreate(BaseModel):
+    body:str
+class CommentBody(BaseModel):
+    body:str    
+class CommentUpdate(BaseModel):
+    body:str
+    
+class PostCommentCreate(BaseModel):
+    body:str
+    
 @router.get("/topics/{topic_id}/comments")
 def get_comments (topic_id:int):
     with(
@@ -30,8 +40,6 @@ def get_comments (topic_id:int):
         )
         return cur.fetchall()
     
-class CommentCreate(BaseModel):
-    body:str
 @router.post("/topics/{topic_id}/comments",status_code=201)
 def create_comment(topic_id:int, data:CommentCreate):
     body = data.body.strip()
@@ -76,8 +84,7 @@ def delete_comment(topic_id: int , comment_id :int):
         conn.commit()
     return deleted_comment
 
-class CommentBody(BaseModel):
-    body:str
+
 
 @router.patch("/topics/{topic_id}/comments/{comment_id}")
 def update_comment (topic_id: int, comment_id: int, data:CommentBody):
@@ -103,3 +110,122 @@ def update_comment (topic_id: int, comment_id: int, data:CommentBody):
             raise HTTPException(status_code=404, detail= "comment not found")
         con.commit()
     return updated_comment
+
+@router.get("/posts/{post_id}/comments")
+def get_post_comments (post_id : int):
+    with (
+        closing (get_connection()) as con,
+        con.cursor(cursor_factory=RealDictCursor) as cur,
+    ):
+        cur.execute(
+            "select 1 from posts where id = %s", (post_id,),
+        )
+        if cur.fetchone() is None:
+            raise HTTPException(status_code=404, detail="post not found")
+        cur.execute(
+            """
+            select id, post_id, user_id, body, created_at
+            from post_comments
+            where post_id = %s
+            order by created_at , id
+            """,
+            (post_id,),
+        )
+        post_comments= cur.fetchall()
+        return post_comments
+
+@router.post("/posts/{post_id}/comments")
+def add_post_comment(post_id:int, data:PostCommentCreate, user=Depends(get_current_user)):
+    body = data.body.strip()
+    if body is None:
+        raise HTTPException(status_code=422,detail="Comment cannot be empty")
+    try:
+        with (
+            closing (get_connection()) as con,
+            con.cursor(cursor_factory=RealDictCursor) as cur ,
+        ):
+            cur.execute(
+                """
+                insert into post_comments(post_id,user_id, body)
+                values(%s,%s,%s)
+                returning id, post_id, user_id, body, created_at
+                """,
+                (post_id, user["id"],body),
+            )
+            post_comment=cur.fetchone()
+            con.commit()
+    except ForeignKeyViolation:
+        raise HTTPException(status_code=404,detail="post not found")
+    return post_comment
+
+
+@router.delete("/posts/{post_id}/comments/{comment_id}")
+def delete_post_comment(post_id:int,comment_id:int,user=Depends(get_current_user)):
+    with (
+        closing (get_connection()) as con,
+        con.cursor(cursor_factory=RealDictCursor) as cur ,
+    ):
+        cur.execute(
+            "select user_id from post_comments where id=%s and post_id= %s", (comment_id,post_id),
+        )
+        comment = cur.fetchone()
+        
+        if comment is None:
+            raise HTTPException (status_code=404, detail= "comment not found")
+        
+        if (
+            user["role"] not in ("moderator","admin")
+            and comment["user_id"] != user["id"]
+        ):
+            raise HTTPException(status_code=403, detail="You cannot delete this comment")
+        
+        
+        cur.execute(
+            """
+            delete from post_comments
+            where id =%s and post_id = %s
+            returning id, post_id, user_id, body, created_at
+            """,
+            (comment_id,post_id),
+        )
+        deleted_post_comment = cur.fetchone()
+        con.commit()
+        return deleted_post_comment
+    
+@router.patch("/posts/{post_id}/comments/{comment_id}")
+def update_post_comment (post_id:str,comment_id:int,data:CommentUpdate,user=Depends(get_current_user)):
+    body = data.body.strip()
+    if not body:
+        raise HTTPException(status_code=422,detail= "Comment cannot be empty")
+    with (
+        closing (get_connection()) as con,
+        con.cursor(cursor_factory=RealDictCursor) as cur ,
+    ):
+        cur.execute(
+            """
+            select user_id from post_comments where id =%s and post_id =%s
+            """,
+            (comment_id,post_id),
+        )
+        post= cur.fetchone()
+        if post is None:
+            raise HTTPException (status_code=404, detail= "comment not found")
+        if (
+            user["role"] not in ("moderator", "admin")
+            and post["user_id"] !=user["id"]
+        ):
+            raise HTTPException(status_code=403, detail="You cannot edit this comment")
+        cur.execute(
+            """
+            update post_comments
+            set body = %s
+            where id= %s and post_id = %s 
+            returning id, post_id, user_id, body, created_at
+            """,
+            (body,comment_id,post_id),
+        )
+        updated_post_comment=cur.fetchone()
+        if updated_post_comment is None:
+            raise HTTPException(status_code=404, detail="comment not found")
+        con.commit()
+        return updated_post_comment

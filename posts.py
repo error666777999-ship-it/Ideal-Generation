@@ -45,13 +45,19 @@ def get_posts(season : str | None = None, q:str |None = None, limit:int =20, off
     ):
         cur.execute(
             """
-            SELECT posts.id, posts.title, posts.body, posts.image_url, posts.video_url, posts.is_spoiler, posts.created_at, users.username as author, topics.title as topic, topics.season
+            SELECT posts.id, posts.title, posts.body, posts.image_url, posts.video_url, 
+            posts.is_spoiler, posts.created_at, users.username as author, 
+            topics.title as topic, topics.season,
+            (SELECT count(*) FROM post_reactions
+            WHERE post_id = posts.id AND reaction = 1) AS likes,
+            (SELECT count(*) FROM post_reactions
+            WHERE post_id = posts.id AND reaction = -1) AS dislikes   
             from posts
             join users on users.id = posts.author_id
             join topics on topics.id = posts.topic_id
             Where (%s::text is null or topics.season =%s) 
             and (%s::text is null or posts.title ILIKE %s)
-            order by posts.id DESC
+            order by posts.id DESc
             """,
             (season , season , q, f"%{q}%" if q is not None else None),
         )
@@ -204,26 +210,27 @@ def save_reaction(post_id:int, data:PostReaction, user=Depends(get_current_user)
         puted_reaction = cur.fetchone()
         con.commit()
         return puted_reaction
+    
 @router.get("/posts/{post_id}/reaction")
-def get_reaction(post_id:int):
+def get_reactions(post_id:int):
     with(
         get_db_connection() as con,
         con.cursor (cursor_factory=RealDictCursor) as cur,
     ):
         cur.execute(
-            "select 1 from posts where id = %s", (post_id),
+            "select 1 from posts where id = %s", 
+            (post_id,),
         )
-        posts = cur.fetchone()
-        if posts is None:
+        if cur.fetchone() is None:
             raise HTTPException(status_code=404, detail= "Post not found") 
         cur.execute(
             """
-            SELECT count(reaction) as count_reaction
-            from post_reaction
-            where id -%s
+            SELECT count(*) filter (where reaction=1) as likes,
+            count(*) filter (where reaction = -1) as dislikes
+            from post_reactions
+            where post_id = %s
             """,
             (post_id,),
         )
-        reaction_get=cur.fetchone()
-        con.commit()
-        return reaction_get
+        reactions=cur.fetchone()
+        return reactions
