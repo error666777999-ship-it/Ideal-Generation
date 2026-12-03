@@ -51,7 +51,9 @@ def get_posts(season : str | None = None, q:str |None = None, limit:int =20, off
             (SELECT count(*) FROM post_reactions
             WHERE post_id = posts.id AND reaction = 1) AS likes,
             (SELECT count(*) FROM post_reactions
-            WHERE post_id = posts.id AND reaction = -1) AS dislikes   
+            WHERE post_id = posts.id AND reaction = -1) AS dislikes,
+            (select count(*) from post_comments
+            where post_id = posts.id)as comments_count
             from posts
             join users on users.id = posts.author_id
             join topics on topics.id = posts.topic_id
@@ -105,7 +107,7 @@ def create_post(data:PostCreate, user= Depends(get_current_user)):
         created_post = cur.fetchone()
         con.commit()
         return created_post
-
+ 
 @router.get("/posts/{post_id}")
 def get_post(post_id:int):
     with (

@@ -112,7 +112,12 @@ def update_comment (topic_id: int, comment_id: int, data:CommentBody):
     return updated_comment
 
 @router.get("/posts/{post_id}/comments")
-def get_post_comments (post_id : int):
+def get_post_comments (post_id : int, limit: int = 20 , offset : int = 0, sort : str = "oldest"):
+    if not 1<= limit<= 100 or offset < 0:
+        raise HTTPException(status_code=422 , detail="Limit must be between 1 and 100. offset must be 0 or greater")
+    if sort not in ("oldest","newest"):
+        raise HTTPException (status_code=422, detail="sort must be oldest or newest")
+    
     with (
         closing (get_connection()) as con,
         con.cursor(cursor_factory=RealDictCursor) as cur,
@@ -122,17 +127,22 @@ def get_post_comments (post_id : int):
         )
         if cur.fetchone() is None:
             raise HTTPException(status_code=404, detail="post not found")
+        order = "ASC" if sort == "oldest" else "DESC"
         cur.execute(
-            """
-            select id, post_id, user_id, body, created_at
+            
+            f"""
+            select post_comments.id, post_comments.post_id, user_id,users.username as author, body, created_at
             from post_comments
-            where post_id = %s
-            order by created_at , id
+            join users on users.id = post_comments.user_id
+            where post_comments.post_id = %s
+            order by created_at {order} , id {order}
+            post_comments.limit %s  post_comments.offset %s
             """,
-            (post_id,),
+            (post_id,limit, offset),
         )
+        
         post_comments= cur.fetchall()
-        return post_comments
+        return post_comments 
 
 @router.post("/posts/{post_id}/comments")
 def add_post_comment(post_id:int, data:PostCommentCreate, user=Depends(get_current_user)):
