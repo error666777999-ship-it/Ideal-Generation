@@ -129,12 +129,12 @@ def get_post_comments (post_id : int, limit: int = 20 , offset : int = 0, sort :
             raise HTTPException(status_code=404, detail="post not found")
         order = "ASC" if sort == "oldest" else "DESC"
         cur.execute(
-            
             f"""
             select post_comments.id, post_comments.post_id, user_id,users.username as author, body, created_at
             from post_comments
             join users on users.id = post_comments.user_id
             where post_comments.post_id = %s
+            AND post_comments.is_hidden = FALSE
             order by created_at {order} , id {order}
             limit %s offset %s
             """,
