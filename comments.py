@@ -136,7 +136,7 @@ def get_post_comments (post_id : int, limit: int = 20 , offset : int = 0, sort :
             join users on users.id = post_comments.user_id
             where post_comments.post_id = %s
             order by created_at {order} , id {order}
-            post_comments.limit %s  post_comments.offset %s
+            limit %s offset %s
             """,
             (post_id,limit, offset),
         )
