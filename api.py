@@ -8,7 +8,9 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pwdlib import PasswordHash
 from hashlib import sha256
 from secrets import token_urlsafe
-
+import logging
+from logging.handlers import TimedRotatingFileHandler
+from pathlib import Path
 
 
 
@@ -16,8 +18,23 @@ password_hasher = PasswordHash.recommended()
 bearer_scheme = HTTPBearer(auto_error=False)
 
 router = APIRouter()
-
-
+logs_dir = Path(__file__).parent / "logs"
+logs_dir.mkdir(exist_ok=True)
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+if not logger.handlers:
+    file_handler= TimedRotatingFileHandler(
+        logs_dir / "sessions.log",
+        when="midnight",
+        interval=1,
+        backupCount=30,
+        encoding = "utf-8",
+    ) 
+    file_handler.setFormatter(
+        logging.Formatter("%(asctime)s | %(levelname)s | %(message)s")
+    )
+    logger.addHandler(file_handler)
+logger.propagate=False
 
 
 class UserRegister(BaseModel):
@@ -56,6 +73,7 @@ def register_user(data:UserRegister):
         user = cur.fetchone()
         if user is None:
             raise HTTPException (status_code=409,detail="Username already exists")
+        
         con.commit()
     return user
 
@@ -143,22 +161,38 @@ def get_me(user=Depends(get_current_user)):
 @router.post ("/logout")
 def logout_user(credentials: HTTPAuthorizationCredentials |None = Depends(bearer_scheme)):
     if credentials is None:
-        raise HTTPException (status_code=401, detail="bearer token required", headers= {"WWW- Authenticate": "Bearer"})
+        raise HTTPException (status_code=401, detail="bearer token required", headers= {"WWW-Authenticate": "Bearer"})
     token_hash = sha256(credentials.credentials.encode("utf-8")).hexdigest()
     with (
         closing (get_connection())as con,
         con.cursor(cursor_factory= RealDictCursor) as cur,
     ):
+        
         cur.execute(
             """
             DELETE from sessions
             where token_hash =%s and expires_at > now()
+            returning user_id, started_at
             """,
             (token_hash,),
         )
-        if cur.rowcount == 0:
-            raise HTTPException(status_code=401,detail="Invalid or expired token",headers= {"WWW-Authenticate":"Bearer"})
+        logout=cur.fetchone()
+        if logout is None:
+            raise HTTPException(status_code=401, detail="Invalid or expired token", headers={"WWW-Authenticate": "Bearer"})
+        
+        cur.execute(
+            "select username from users where id =%s",
+            (logout["user_id"],),
+        )
+        account = cur.fetchone()
+        
+        
         con.commit()
+    logger.info(
+        "session ended for username=%s id=%s",
+        account["username"],
+        logout["started_at"],
+        )    
     return {"message": "Logged out"}
 
 class ProfileUpdate(BaseModel):
