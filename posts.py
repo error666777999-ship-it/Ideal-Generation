@@ -18,6 +18,10 @@ def get_db_connection():
             con.rollback()
             con.close()
 
+class PostModeration(BaseModel):
+    action: Literal ["hide", "unhide"]
+    reason: str
+
 class PostCreate(BaseModel):
     topic_id: int
     title: str
@@ -57,7 +61,8 @@ def get_posts(season : str | None = None, q:str |None = None, limit:int =20, off
             from posts
             join users on users.id = posts.author_id
             join topics on topics.id = posts.topic_id
-            Where (%s::text is null or topics.season =%s) 
+            Where posts.is_hidden = FALSE
+            and (%s::text is null or topics.season =%s) 
             and (%s::text is null or posts.title ILIKE %s)
             order by posts.id DESc
             """,
@@ -121,6 +126,7 @@ def get_post(post_id:int):
             join users on users.id = posts.author_id
             join topics on topics.id = posts.topic_id
             where posts.id = %s
+            and posts.is_hidden = FALSE
             """,
             (post_id,),
         )
@@ -236,3 +242,50 @@ def get_reactions(post_id:int):
         )
         reactions=cur.fetchone()
         return reactions
+    
+@router.patch("/posts/{post_id}/moderation")
+def moderate_post(
+    post_id:int,
+    data: PostModeration,
+    user= Depends(get_current_user)
+):
+    if user["role"] not in ("moderator","admin"):
+        raise HTTPException(status_code=403,detail="Only moderator can do this")
+    reason = data.reason.strip()
+    
+    if not reason:
+        raise HTTPException(status_code=422, detail="Reason is required")
+    
+    is_hidden = data.action == "hide"
+    
+    with (
+        get_db_connection() as con,
+        con.cursor(cursor_factory=RealDictCursor) as cur,
+    ):
+        cur.execute(
+            """
+            update posts
+            set is_hidden = %s
+            where id = %s
+            returning id, is_hidden
+            """,
+           (is_hidden,post_id), 
+        )
+        post = cur.fetchone()
+        if post is None:
+            raise HTTPException(status_code=404, detail="post not found")
+        cur.execute(
+            """
+            insert into moderation_logs
+            (moderator_id , target_type, target_id, action,reason)
+            values (%s,%s,%s,%s,%s)
+            """,
+            (user["id"],"post",post_id,data.action,reason),
+        )
+        con.commit()
+        return{
+            "message": "Moderator action completed",
+            "post":post,
+            "action": data.action,
+            "reason":reason,
+        }
