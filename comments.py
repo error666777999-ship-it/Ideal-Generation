@@ -5,6 +5,7 @@ from psycopg2.extras import RealDictCursor
 from psycopg2.errors import ForeignKeyViolation
 from database import get_connection
 from api import get_current_user
+from typing import Literal
 
 router = APIRouter()
 class CommentCreate(BaseModel):
@@ -12,10 +13,12 @@ class CommentCreate(BaseModel):
 class CommentBody(BaseModel):
     body:str    
 class CommentUpdate(BaseModel):
-    body:str
-    
+    body:str  
 class PostCommentCreate(BaseModel):
     body:str
+class CommentModeration(BaseModel):
+    action: Literal ["hide","unhide"]
+    reason: str
     
 @router.get("/topics/{topic_id}/comments")
 def get_comments (topic_id:int):
@@ -239,3 +242,50 @@ def update_post_comment (post_id:str,comment_id:int,data:CommentUpdate,user=Depe
             raise HTTPException(status_code=404, detail="comment not found")
         con.commit()
         return updated_post_comment
+    
+@router.patch("/posts/{post_id}/comments/{comment_id}/moderation")
+def moderate_comment(
+        post_id:int,
+        comment_id:int,
+        data:CommentModeration,
+        user=Depends(get_current_user),
+    ):
+    if user["role"] not in ("moderator","admin"):
+        raise HTTPException(status_code=403,detail="only moderator can do this")
+    reason = data.reason.strip()
+    if not reason:
+        raise HTTPException (status_code=422,detail="reason is required")
+    is_hidden = data.action == "hide"
+    
+    with(
+        closing (get_connection())as con,
+        con.cursor(cursor_factory= RealDictCursor) as cur,
+    ):
+        cur.execute(
+            """
+            update post_comments
+            set is_hidden = %s
+            where id = %s and post_id = %s
+            returning id,post_id , is_hidden
+            """,
+            (is_hidden,comment_id,post_id),
+        )
+        comment= cur.fetchone()
+        
+        if comment is None:
+            raise HTTPException(status_code=404, detail="comment not found")
+        cur.execute(
+            """
+            insert into moderation_logs
+            (moderator_id , target_type, target_id, action,reason)
+            values (%s,%s,%s,%s,%s)
+            """,
+            (user["id"],"comment",comment_id,data.action,reason),
+        )
+        con.commit()
+        return{
+            "message": "Moderator action completed",
+            "comment":comment,
+            "action": data.action,
+            "reason":reason,
+        }
