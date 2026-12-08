@@ -106,3 +106,56 @@ def add_question(quiz_id:int, data:QuestionCreate,current_user:dict = Depends(ge
         "question":question,
         "options":options
     }
+    
+@router.get ("/quizzes/{quiz_id}")
+def get_quiz(quiz_id:int, current_user:dict = Depends(get_current_user)):
+    with (
+        closing (get_connection()) as con,
+        con.cursor(cursor_factory=RealDictCursor) as cur,
+    ):
+        cur.execute(
+            """
+            select id, author_id , title, description,created_at
+            from quizzes
+            where id = %s and is_hidden = FALSE
+            """,
+            (quiz_id,),
+        )
+        quiz = cur.fetchone()
+        if not quiz:
+            raise HTTPException(status_code=404, detail="Quiz not found")
+        cur.execute(
+            """
+            select  q.id AS question_id, q.question_text, q.position AS question_position,
+            o.id AS option_id, o.option_text, o.position AS option_position
+            from quiz_questions q
+            LEFT JOIN quiz_options o ON o.question_id = q.id
+            where q.quiz_id =%s
+            order by q.position, o.position
+            """,
+            (quiz_id,),
+        )
+        rows = cur.fetchall()
+    questions = {}
+    
+    for row in rows:
+        question_id = row["question_id"]
+        
+        if question_id not in questions:
+            questions[question_id] = {
+                "id":question_id,
+                "question_text":row["question_text"],
+                "position":row["question_position"],
+                "options":[]
+            }
+        if row["option_id"] is not None:
+            questions[question_id]["options"].append({
+                "id":row["option_id"],
+                "option_text":row["option_text"],
+                "position":row["option_position"]
+            })
+    quiz["questions"] = list(questions.values())
+    return quiz
+
+@router.post("/quizzes/{quiz_id}/start")
+def quiz_attempts
