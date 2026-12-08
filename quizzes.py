@@ -203,7 +203,7 @@ def start_attempts(quiz_id:int,current_user:dict=Depends(get_current_user)):
     return attempt
 
 @router.post("/quiz-attempts/{attempt_id}/answer",status_code=201)
-def sumbit_quiz_answer(attempt_id:int, data:QuizAnswerCreate, current_user:dict= Depends(get_current_user)):
+def submit_quiz_answer(attempt_id:int, data:QuizAnswerCreate, current_user:dict= Depends(get_current_user)):
     with(
         closing(get_connection()) as con,
         con.cursor(cursor_factory=RealDictCursor)as cur,
@@ -220,14 +220,14 @@ def sumbit_quiz_answer(attempt_id:int, data:QuizAnswerCreate, current_user:dict=
         if not attempt:
             raise HTTPException(status_code=404,detail="Attempt not found")
         if attempt["completed_at"] is not None:
-            raise HTTPException(status_code=4, detail="Attempt is already completed")
+            raise HTTPException(status_code=409, detail="Attempt is already completed")
         cur.execute(
             """
             select id
             from quiz_answers
             where attempt_id = %s and question_id = %s
             """,
-            (attempt_id, data.option_id),
+            (attempt_id, data.question_id),
         )
         if cur.fetchone():
             raise HTTPException(status_code=409, detail="Question already answered")
