@@ -14,7 +14,11 @@ class QuestionCreate(BaseModel):
     question_text: str = Field(min_length=3,max_length=1000)
     options:list[str] = Field(min_length=2,max_length=10)
     correct_option:int = Field(ge=0)
- 
+class QuizAnswerCreate(BaseModel):
+    question_id:int
+    option_id:int
+
+
 @router.post("/quizzes",status_code=201)
 def create_quiz(data:QuizCreate,current_user: dict=Depends(get_current_user)):
     title = data.title.strip()
@@ -157,5 +161,163 @@ def get_quiz(quiz_id:int, current_user:dict = Depends(get_current_user)):
     quiz["questions"] = list(questions.values())
     return quiz
 
-@router.post("/quizzes/{quiz_id}/start")
-def quiz_attempts
+@router.post("/quizzes/{quiz_id}/start", status_code=201)
+def start_attempts(quiz_id:int,current_user:dict=Depends(get_current_user)):
+    with (
+        closing(get_connection()) as con,
+        con.cursor (cursor_factory=RealDictCursor) as cur,
+    ):
+        cur.execute(
+            """
+            select id from quizzes where id = %s and is_hidden = FALSE
+            """,
+            (quiz_id,),
+        )
+        quiz = cur.fetchone()
+        
+        if not quiz:
+            raise HTTPException(status_code=404,detail="Quiz not found")
+        cur.execute(
+            """
+            select count(*) as total_questions
+            from quiz_questions
+            where quiz_id =%s
+            """,
+            (quiz_id,),
+        )
+        total_questions = cur.fetchone()["total_questions"]
+        if total_questions == 0:
+            raise HTTPException( status_code= 400,detail="Quiz has no question")
+        cur.execute(
+            """
+            insert into quiz_attempts
+            (quiz_id,user_id,total_questions)
+            values (%s,%s,%s)
+            returning id, quiz_id, user_id, score,
+            total_questions, started_at
+            """,
+            (quiz_id,current_user["id"],total_questions),
+        )
+        attempt = cur.fetchone()
+        con.commit()
+    return attempt
+
+@router.post("/quiz-attempts/{attempt_id}/answer",status_code=201)
+def sumbit_quiz_answer(attempt_id:int, data:QuizAnswerCreate, current_user:dict= Depends(get_current_user)):
+    with(
+        closing(get_connection()) as con,
+        con.cursor(cursor_factory=RealDictCursor)as cur,
+    ):
+        cur.execute(
+            """
+            select id,quiz_id , completed_at
+            from quiz_attempts
+            where id = %s and user_id =%s
+            """,
+            (attempt_id, current_user["id"]),
+        )
+        attempt= cur.fetchone()
+        if not attempt:
+            raise HTTPException(status_code=404,detail="Attempt not found")
+        if attempt["completed_at"] is not None:
+            raise HTTPException(status_code=4, detail="Attempt is already completed")
+        cur.execute(
+            """
+            select id
+            from quiz_answers
+            where attempt_id = %s and question_id = %s
+            """,
+            (attempt_id, data.option_id),
+        )
+        if cur.fetchone():
+            raise HTTPException(status_code=409, detail="Question already answered")
+        
+        cur.execute(
+            """
+            SELECT qo.id, qo.is_correct
+            FROM quiz_options qo
+            JOIN quiz_questions qq ON qq.id = qo.question_id
+            WHERE qo.id = %s
+            AND qq.id = %s
+            AND qq.quiz_id = %s
+            """,
+            (data.option_id,data.question_id,attempt["quiz_id"]),
+        )
+        option = cur.fetchone()
+        if not option:
+            raise HTTPException(status_code=422,detail="Option does not belong to this question")
+        is_correct= option["is_correct"]
+        
+        cur.execute(
+            """
+            insert into quiz_answers
+            (attempt_id, question_id, option_id,is_correct)
+            values(%s,%s,%s,%s)
+            returning id,attempt_id, question_id, option_id, answered_at
+            """,
+            (attempt_id,data.question_id,data.option_id,is_correct)
+        )
+        answer= cur.fetchone()
+        
+        if is_correct:
+            cur.execute(
+                """
+                update quiz_attempts 
+                set score = score+1
+                where id = %s
+                """,
+                (attempt_id,),
+            )
+        con.commit()
+    return{
+        "message":"Answer saved",
+        "answer":answer
+    }
+    
+@router.post("/quiz-attempts/{attempt_id}/finish")
+def finish_quiz (attempt_id:int, current_user:dict=Depends(get_current_user)):
+    with(
+        closing (get_connection()) as con,
+        con.cursor(cursor_factory=RealDictCursor)as cur,
+    ):
+# Находим попытку пользователя
+        cur.execute(
+            """
+            select id, quiz_id, score,total_questions, completed_at
+            from quiz_attempts 
+            where id = %s and user_id= %s
+            """,
+            (attempt_id, current_user["id"]),
+        )
+        attempt = cur.fetchone()
+
+        if not attempt:
+            raise HTTPException(status_code=404,detail="Attempt not found")
+# Проверяем, не завершена ли попытка
+        if attempt["completed_at"] is not None:
+            raise HTTPException(status_code=409, detail="Attempt already completed")
+# Считаем количество ответов
+        cur.execute(
+            """
+            select count(*) as answered_questions
+            from quiz_answers
+            where attempt_id = %s
+            """,
+            (attempt_id,),
+        )
+        answered_questions = cur.fetchone()["answered_questions"]
+        if answered_questions < attempt["total_questions"]:
+            raise HTTPException(status_code=400,detail="Not all questions have been answered")
+# complete attempt
+        cur.execute(
+            """
+            update quiz_attempts
+            set completed_at = Now()
+            where id = %s
+            returning id,score,total_questions,started_at,completed_at
+            """,
+            (attempt_id,),
+        )
+        result = cur.fetchone()
+        con.commit()
+    return result
