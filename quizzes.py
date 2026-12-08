@@ -9,7 +9,7 @@ router = APIRouter()
 
 class QuizCreate(BaseModel):
     title:str = Field(min_length=3, max_length=200)
-    decription:str |None= None
+    description:str | None= None
 class QuestionCreate(BaseModel):
     question_text: str = Field(min_length=3,max_length=1000)
     options:list[str] = Field(min_length=2,max_length=10)
@@ -24,7 +24,7 @@ def create_quiz(data:QuizCreate,current_user: dict=Depends(get_current_user)):
     title = data.title.strip()
     if not title:
         raise HTTPException(status_code=422,detail="Quiz title cannot be empty")
-    description = data.decription.strip() if data.decription else None
+    description = data.description.strip() if data.description else None
     
     with(
         closing (get_connection()) as con,
