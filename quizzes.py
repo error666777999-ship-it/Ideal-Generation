@@ -93,7 +93,16 @@ def add_question(quiz_id:int, data:QuestionCreate,current_user:dict = Depends(ge
             """,
             [
                 (
-                    question_id
+                    question_id,
+                    option,
+                    index == data.correct_option,
+                    index+1
                 )
+                for index, option in enumerate(options)
             ]
         )
+        con.commit()
+    return {
+        "question":question,
+        "options":options
+    }
