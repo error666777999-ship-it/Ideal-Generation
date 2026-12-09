@@ -173,6 +173,9 @@ def delete_post (post_id : int, user = Depends(get_current_user)):
         )
 
         post = cur.fetchone()
+        if post is None :
+            raise HTTPException (status_code=404, detail= "Post not found")
+
         if (
             user["role"] not in ("moderator","admin")
             and post["author_id"] != user["id"]
@@ -180,8 +183,6 @@ def delete_post (post_id : int, user = Depends(get_current_user)):
             raise HTTPException( status_code=403, detail="You cannot delete this post" )
         
         
-        if post is None :
-            raise HTTPException (status_code=404, detail= "Post not found")
         
         cur.execute(
             "delete from posts where id =%s returning id, title, author_id", (post_id,),
