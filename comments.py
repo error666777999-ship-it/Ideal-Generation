@@ -210,7 +210,7 @@ def delete_post_comment(post_id:int,comment_id:int,user=Depends(get_current_user
         release_connection(conn)
     
 @router.patch("/posts/{post_id}/comments/{comment_id}")
-def update_post_comment (post_id:str,comment_id:int,data:CommentUpdate,user=Depends(get_current_user)):
+def update_post_comment (post_id:int,comment_id:int,data:CommentUpdate,user=Depends(get_current_user)):
     body = data.body.strip()
     if not body:
         raise HTTPException(status_code=422,detail= "Comment cannot be empty")

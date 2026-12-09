@@ -13,7 +13,7 @@ import clicker
 
 @asynccontextmanager
 async def lifespan(app:FastAPI):
-    print("Shutup: application started")
+    print("Startup: application started")
     yield
     connection_pool.closeall()
     print("Shutdown: connection pool closed")
