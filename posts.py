@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 from contextlib import contextmanager
 from psycopg2.extras import RealDictCursor
-from database import get_connection
+from database import get_connection, release_connection
 from api import get_current_user
 from typing import Literal
 
@@ -10,13 +10,11 @@ router = APIRouter()
 
 @contextmanager
 def get_db_connection():
-    con = get_connection()
+    conn = get_connection()
     try:
-        yield con
+        yield conn
     finally:
-        if con.closed ==0:
-            con.rollback()
-            con.close()
+        release_connection(conn)
 
 class PostModeration(BaseModel):
     action: Literal ["hide", "unhide"]

@@ -152,7 +152,7 @@ def vote_poll(
 def get_poll_results(poll_id:int, user= Depends(get_current_user)):
     conn = get_connection()
     try:
-        with con.cursor(cursor_factory= RealDictCursor) as cur:
+        with conn.cursor(cursor_factory= RealDictCursor) as cur:
             cur.execute(
                 """
                 select id
