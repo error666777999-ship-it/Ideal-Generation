@@ -1,4 +1,3 @@
-from contextlib import closing
 from fastapi import APIRouter, HTTPException,Depends
 from pydantic import BaseModel
 from psycopg2.extras import RealDictCursor
@@ -40,7 +39,8 @@ def get_comments (topic_id:int):
                 """,
                 (topic_id,),
             )
-        return cur.fetchall()
+            comments = cur.fetchall()
+        return comments
     finally:
         release_connection(conn)
     
@@ -145,8 +145,7 @@ def get_post_comments (post_id : int, limit: int = 20 , offset : int = 0, sort :
                 """,
                 (post_id,limit, offset),
             )
-            
-        post_comments= cur.fetchall()
+            post_comments = cur.fetchall()
         return post_comments 
     finally:
         release_connection(conn)
@@ -154,7 +153,7 @@ def get_post_comments (post_id : int, limit: int = 20 , offset : int = 0, sort :
 @router.post("/posts/{post_id}/comments")
 def add_post_comment(post_id:int, data:PostCommentCreate, user=Depends(get_current_user)):
     body = data.body.strip()
-    if body is None:
+    if not body:
         raise HTTPException(status_code=422,detail="Comment cannot be empty")
     conn = get_connection()
     try:

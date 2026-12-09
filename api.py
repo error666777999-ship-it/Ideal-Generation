@@ -1,4 +1,3 @@
-from contextlib import closing
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from psycopg2.extras import RealDictCursor
