@@ -287,6 +287,7 @@ def finish_quiz (attempt_id:int, current_user:dict=Depends(get_current_user)):
                 select id, quiz_id, score,total_questions, completed_at
                 from quiz_attempts 
                 where id = %s and user_id= %s
+                for update
                 """,
                 (attempt_id, current_user["id"]),
             )

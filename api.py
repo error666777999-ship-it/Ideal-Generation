@@ -10,17 +10,30 @@ from secrets import token_urlsafe
 import logging
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
-
-
+from zoneinfo import ZoneInfo
+from datetime import datetime
 
 password_hasher = PasswordHash.recommended()
 bearer_scheme = HTTPBearer(auto_error=False)
 
 router = APIRouter()
+
 logs_dir = Path(__file__).parent / "logs"
 logs_dir.mkdir(exist_ok=True)
+
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+
+formatter = logging.Formatter(
+    "%(asctime)s | %(levelname)s | %(message)s"
+)
+
+formatter.converter = lambda timestamp: datetime.fromtimestamp(
+    timestamp,
+    ZoneInfo("Asia/Almaty")
+).timetuple()
+
+
 if not logger.handlers:
     file_handler= TimedRotatingFileHandler(
         logs_dir / "sessions.log",
@@ -29,11 +42,10 @@ if not logger.handlers:
         backupCount=30,
         encoding = "utf-8",
     ) 
-    file_handler.setFormatter(
-        logging.Formatter("%(asctime)s | %(levelname)s | %(message)s")
-    )
+    file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
 logger.propagate=False
+
 
 
 class UserRegister(BaseModel):
@@ -200,9 +212,11 @@ def logout_user(credentials: HTTPAuthorizationCredentials |None = Depends(bearer
             
         conn.commit()
         logger.info(
-            "session ended for username=%s id=%s",
+            "session ended for username=%s started_at=%s",
             account["username"],
-            logout["started_at"],
+            logout["started_at"].astimezone(
+                ZoneInfo("Asia/Almaty")
+            ).strftime("%Y-%m-%d %H:%M:%S"),
             )    
         return {"message": "Logged out"}
     finally:
