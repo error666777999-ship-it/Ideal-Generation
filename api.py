@@ -2,7 +2,7 @@ from contextlib import closing
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from psycopg2.extras import RealDictCursor
-from database import get_connection
+from database import get_connection, release_connection
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pwdlib import PasswordHash
@@ -131,28 +131,27 @@ def get_current_user(
         )
     token= credentials.credentials
     token_hash = sha256(token.encode("utf-8")).hexdigest()
-    with (
-        closing (get_connection()) as con,
-        con.cursor(cursor_factory = RealDictCursor) as cur,
-    ):
-        cur.execute(
-            """
-            select users.id ,users.username,users.bio,roles.name as role
-            from sessions
-            join users on users.id = sessions.user_id 
-            join roles on roles.id = users.role_id 
-            where sessions.token_hash =%s and sessions.expires_at > Now()
-            """,
-            (token_hash,),
-        )
-        user= cur.fetchone()
-    if user is None:
-        raise HTTPException(
-            status_code=401,
-            detail="invalid or expired token",
-            headers= {"WWW-Authenticate":"Bearer"},
-        )
-    return user
+    
+    conn=get_connection()
+    
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                select users.id,users.username,users.bio,roles.name as role
+                from sessions
+                join users on users.id = sessions.user_id
+                join roles on roles.id = users.role_id
+                were sessions.token_hash = %s
+                and sessions.expires_at > now()
+                """,
+                (token_hash,),
+            )
+            user = cur.fetchone()
+        return user
+    finally:
+        release_connection(conn)
+    
 @router.get("/me")
 def get_me(user=Depends(get_current_user)):
     return user
