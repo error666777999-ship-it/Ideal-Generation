@@ -132,7 +132,7 @@ def get_current_user(
     if credentials is None:
         raise HTTPException(
             status_code=401,
-            detail="Bearer tokken required", 
+            detail="Bearer token required", 
             headers = {"WWW-Authenticate":"Bearer"},
         )
     token= credentials.credentials
