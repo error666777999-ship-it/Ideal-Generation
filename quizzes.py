@@ -213,6 +213,7 @@ def submit_quiz_answer(attempt_id:int, data:QuizAnswerCreate, current_user:dict=
                 select id,quiz_id , completed_at
                 from quiz_attempts
                 where id = %s and user_id =%s
+                for update
                 """,
                 (attempt_id, current_user["id"]),
             )
