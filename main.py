@@ -3,15 +3,15 @@ from contextlib import asynccontextmanager
 from database import connection_pool
 
 
-import api
+import routers.auth as auth
 import comments
-import topics
-import posts   
-import polls
-import quizzes
+import routers.topics as topics
+import routers.posts as posts   
+import routers.polls as polls
+import routers.quizzes as quizzes
 import clicker
-import shop
-import skins
+import routers.shop as shop
+import routers.skins as skins
 
 @asynccontextmanager
 async def lifespan(app:FastAPI):
@@ -24,7 +24,7 @@ app = FastAPI(lifespan=lifespan)
 
 app.include_router(topics.router, tags=["Topics"])
 app.include_router(comments.router, tags= ["Comments"])
-app.include_router(api.router,tags= ["Accounts"])
+app.include_router(auth.router,tags= ["Accounts"])
 app.include_router(posts.router, tags=["Posts"] )
 app.include_router(polls.router, tags=["Polls"] )
 app.include_router(quizzes.router, tags=["Quizzes"] )

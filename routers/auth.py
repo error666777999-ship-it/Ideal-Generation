@@ -97,11 +97,7 @@ def register_user(data:UserRegister):
     finally:
         release_connection(conn)
             
-            
-            
-
-    
-    
+ 
 @router.post("/login")
 def login_user(data:UserLogin):
     conn = get_connection()
@@ -125,28 +121,34 @@ def login_user(data:UserLogin):
             access_token = token_urlsafe(32)
             refresh_token = token_urlsafe(32)
 
-
             access_token_hash = sha256(access_token.encode("utf-8")).hexdigest()
             refresh_token_hash = sha256(refresh_token.encode("utf-8")).hexdigest()            
             
-            
             cur.execute(
                 """
-                INSERT INTO sessions (token_hash, user_id, expires_at)
-                VALUES (%s, %s, NOW() + INTERVAL '1 day')
+                INSERT INTO sessions (
+                    token_hash,
+                    refresh_token_hash,
+                    user_id,
+                    expires_at,
+                    refresh_expires_at
+                )
+                VALUES (
+                    %s, %s, %s, 
+                    NOW() + INTERVAL '15 minutes', 
+                    NOW() + INTERVAL '30 days'
+                )
                 """,
-                (token_hash, user["id"]),
+                (access_token_hash, refresh_token_hash, user["id"]),
             )
         conn.commit()
         return {
-            "access_token": token,
+            "access_token": access_token,
             "token_type": "bearer",
+            "refresh_token": refresh_token
         }
     finally:
         release_connection(conn)
-
-
-        
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
@@ -186,9 +188,6 @@ def get_current_user(
     finally:
         release_connection(conn)
     
-@router.get("/me")
-def get_me(user=Depends(get_current_user)):
-    return user
 
 
 @router.post ("/logout")
@@ -255,4 +254,3 @@ def update_me (data:ProfileUpdate, user = Depends(get_current_user)):
         return updated_bio
     finally:
         release_connection(conn)
-        

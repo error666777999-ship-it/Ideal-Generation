@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException,Depends
 from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel, Field
 from database import get_connection, release_connection
-from api import get_current_user
+from routers.auth import get_current_user
 
 router = APIRouter()
 

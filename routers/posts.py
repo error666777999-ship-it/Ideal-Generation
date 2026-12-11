@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from contextlib import contextmanager
 from psycopg2.extras import RealDictCursor
 from database import get_connection, release_connection
-from api import get_current_user
+from routers.auth import get_current_user
 from typing import Literal
 
 router = APIRouter()
