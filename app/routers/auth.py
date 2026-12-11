@@ -4,57 +4,23 @@ from psycopg2.extras import RealDictCursor
 from app.db.database import get_connection, release_connection
 from fastapi import Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pwdlib import PasswordHash
-from hashlib import sha256
-from secrets import token_urlsafe
-import logging
-from logging.handlers import TimedRotatingFileHandler
-from pathlib import Path
-from zoneinfo import ZoneInfo
-from datetime import datetime
 from app.schemas.auth import UserRegister, UserLogin,ProfileUpdate
+from app.core.security import hash_password,verify_password, create_token,hash_token
+from zoneinfo import ZoneInfo
+from app.core.logging_config import logger
 
-
-password_hasher = PasswordHash.recommended()
 bearer_scheme = HTTPBearer(auto_error=False)
 
 router = APIRouter()
 
-logs_dir = Path(__file__).resolve().parents[2] / "logs"
-logs_dir.mkdir(exist_ok=True)
 
-logger = logging.getLogger(__name__)
-logger.setLevel(logging.INFO)
-
-formatter = logging.Formatter(
-    "%(asctime)s | %(levelname)s | %(message)s"
-)
-
-formatter.converter = lambda timestamp: datetime.fromtimestamp(
-    timestamp,
-    ZoneInfo("Asia/Almaty")
-).timetuple()
-
-
-if not logger.handlers:
-    file_handler= TimedRotatingFileHandler(
-        logs_dir / "sessions.log",
-        when="midnight",
-        interval=1,
-        backupCount=30,
-        encoding = "utf-8",
-    ) 
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
-logger.propagate=False
-  
      
 @router.post("/register", status_code=201)
 def register_user(data:UserRegister):
     username = data.username.strip()
     if not username or not data.password.strip():
         raise HTTPException(status_code=422, detail="Username and pasword are required")
-    password_hash = password_hasher.hash(data.password)
+    password_hash = hash_password(data.password)
     conn = get_connection()
 
     try:
@@ -99,14 +65,14 @@ def login_user(data:UserLogin):
                 (data.username.strip(),),
             )
             user = cur.fetchone()
-            if user is None or not password_hasher.verify(data.password, user["password_hash"]):
+            if user is None or not verify_password(data.password, user["password_hash"]):
                 raise HTTPException(status_code=401, detail="Invalid username or password")
 
-            access_token = token_urlsafe(32)
-            refresh_token = token_urlsafe(32)
+            access_token = create_token()
+            refresh_token = create_token()
 
-            access_token_hash = sha256(access_token.encode("utf-8")).hexdigest()
-            refresh_token_hash = sha256(refresh_token.encode("utf-8")).hexdigest()            
+            access_token_hash = hash_token(access_token)
+            refresh_token_hash = hash_token(refresh_token)       
             
             cur.execute(
                 """
@@ -144,7 +110,7 @@ def get_current_user(
             headers = {"WWW-Authenticate":"Bearer"},
         )
     token= credentials.credentials
-    token_hash = sha256(token.encode("utf-8")).hexdigest()
+    token_hash = hash_token(token)
     
     conn=get_connection()
     
@@ -178,7 +144,7 @@ def get_current_user(
 def logout_user(credentials: HTTPAuthorizationCredentials |None = Depends(bearer_scheme)):
     if credentials is None:
         raise HTTPException (status_code=401, detail="bearer token required", headers= {"WWW-Authenticate": "Bearer"})
-    token_hash = sha256(credentials.credentials.encode("utf-8")).hexdigest()
+    token_hash = hash_token(credentials.credentials)
     
     conn = get_connection()
     try:
@@ -215,26 +181,3 @@ def logout_user(credentials: HTTPAuthorizationCredentials |None = Depends(bearer
     finally:
         release_connection(conn)
 
-    
-@router.patch("/me")
-def update_me (data:ProfileUpdate, user = Depends(get_current_user)):
-    bio = data.bio.strip()
-    user_id = user["id"]
-    conn = get_connection()
-    try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute(
-                """
-                Update users set bio = %s 
-                where id = %s
-                returning id, username, bio
-                """,
-                (bio,user_id),
-            )
-            updated_bio = cur.fetchone()
-            if updated_bio is None:
-                raise HTTPException (status_code=404, detail="User not found.")
-        conn.commit()
-        return updated_bio
-    finally:
-        release_connection(conn)
