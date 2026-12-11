@@ -9,7 +9,7 @@ from api import get_current_user
 router = APIRouter()
 
 def required_admin(current_user:dict= Depends(get_current_user)):
-    if current_user.get("role") != "admim":
+    if current_user.get("role") != "admin":
         raise HTTPException(status_code=403,detail="required role. Only role admin")
     return current_user
 
@@ -140,5 +140,112 @@ def get_inventory(current_user: dict = Depends(get_current_user)):
             )
             items = cur.fetchone()
         return{"items":items}
+    finally:
+        release_connection(conn)
+        
+@router.post("/items")
+def create_item(item:ShopItemCreate, admin:dict = Depends(required_admin)):
+    conn = get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor)as cur:
+            cur.execute(
+                """
+                insert into shop_items(name,description,price,image_url)
+                values (%s,%s,%s,%s)
+                returning id, name, description,price,image_url,is_active
+                """,
+                (
+                    item.name,
+                    item.description,
+                    item.price,
+                    item.image_url
+                )
+            )
+            new_item=cur.fetchone()
+        conn.commit()
+        return{"message":"item created","item":new_item}
+    finally:
+        release_connection(conn)
+        
+@router.patch("/items/{item_id}")
+def update_item(
+    item:ShopItemUpdate, 
+    item_id:int, 
+    admin:dict = Depends(required_admin)
+):
+    updates = item.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(
+            status_code=400,
+            detail="No fields specified for modification"
+        )
+    
+    if updates.get("name") is None and "name" in updates:
+        raise HTTPException(status_code=400,detail="The name cannot be empty")
+    
+    if updates.get("price") is None and "price" in updates:
+        raise HTTPException(status_code=400,detail="The price cannot be empty")
+    
+    allowed_fields={"name","description","price","image_url"}
+    
+    fields= [
+        field for field in updates
+        if field in allowed_fields
+    ]
+    
+    set_query = ", ".join(f"{field} = %s" for field in fields)
+    values = [updates[field] for field in fields]
+    values.append(item_id)
+    
+    conn = get_connection()
+    
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                f"""
+                update shop_items
+                set {set_query}
+                where id = %s
+                returning id, name, description,price, image_url, is_active
+                """,
+                values
+            )
+            
+            updated_item = cur.fetchone()
+            
+        if updated_item is None:
+            raise HTTPException(status_code=404, detail="item not found")
+        conn.commit()
+        return{"message":"item updated","item":updated_item}
+    finally:
+        release_connection(conn)
+        
+@router.patch("/items/{item_id}/deactivate")
+def deactivate_item(
+    item_id:int = Path(ge=1),
+    admin:dict = Depends(required_admin)
+):
+    conn = get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                update shop_items
+                set is_active = FALSE
+                where id = %s and is_active = TRUE
+                returning id, name, is_active
+                """,
+                (item_id,),
+            )
+            
+            item = cur.fetchone()
+            
+            if item is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Active item not found"
+                )
+            conn.commit()
+            return {"message":"The product has been removed from sale","item":item}
     finally:
         release_connection(conn)
