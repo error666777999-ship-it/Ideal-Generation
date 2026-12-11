@@ -19,9 +19,14 @@ def get_connection():
     return connection_pool.getconn()
 
 def release_connection(conn):
+    if conn.closed:
+        connection_pool.putconn(conn, close=True)
+        return
+
     try:
         conn.rollback()
-        connection_pool.putconn(conn)
     except Exception:
-        connection_pool.putconn(conn,close=True)
-        raise
+        connection_pool.putconn(conn, close=True)
+        return
+
+    connection_pool.putconn(conn)

@@ -12,13 +12,15 @@ from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from datetime import datetime
+from app.schemas.auth import UserRegister, UserLogin,ProfileUpdate
+
 
 password_hasher = PasswordHash.recommended()
 bearer_scheme = HTTPBearer(auto_error=False)
 
 router = APIRouter()
 
-logs_dir = Path(__file__).parent / "logs"
+logs_dir = Path(__file__).resolve().parents[2] / "logs"
 logs_dir.mkdir(exist_ok=True)
 
 logger = logging.getLogger(__name__)
@@ -45,24 +47,6 @@ if not logger.handlers:
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
 logger.propagate=False
-
-
-
-class UserRegister(BaseModel):
-    username:str = Field(min_length=3, max_length=15)
-    password: str = Field(min_length=8, max_length=993)
-    @field_validator("username",mode="before")
-    @classmethod
-    def strip_username(cls,value):
-        if isinstance(value,str):
-            return value.strip()
-        return value
-class ProfileUpdate(BaseModel):
-    bio: str = Field(max_length=300)
-class UserLogin(BaseModel):
-    username: str
-    password: str  
-
   
      
 @router.post("/register", status_code=201)
