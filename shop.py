@@ -19,10 +19,12 @@ class ShopItemCreate(BaseModel):
     price: int = Field(ge=1)
     image_url:str | None = None
 class ShopItemUpdate(BaseModel):
-    name: str = Field(min_length=1, max_length=255)
+    name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     price: int = Field(default = None, ge=1)
     image_url:str | None = None
+class ShopItemStatus(BaseModel):
+    is_active:bool
 
 @router.get ("/items")
 def get_items():
@@ -220,22 +222,24 @@ def update_item(
     finally:
         release_connection(conn)
         
-@router.patch("/items/{item_id}/deactivate")
-def deactivate_item(
-    item_id:int = Path(ge=1),
-    admin:dict = Depends(required_admin)
+@router.patch("/items/{item_id}/status")
+def change_item_status(
+    item_id: int,
+    status: ShopItemStatus,
+    admin: dict = Depends(required_admin)
 ):
+    
     conn = get_connection()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """
                 update shop_items
-                set is_active = FALSE
-                where id = %s and is_active = TRUE
+                set is_active = %s
+                where id = %s
                 returning id, name, is_active
                 """,
-                (item_id,),
+                (status.is_active,item_id),
             )
             
             item = cur.fetchone()
@@ -243,9 +247,14 @@ def deactivate_item(
             if item is None:
                 raise HTTPException(
                     status_code=404,
-                    detail="Active item not found"
+                    detail="Item not found"
                 )
+            message = (
+                "The product is now active"
+                if status.is_active
+                else "The product has been removed from sale"
+            )
             conn.commit()
-            return {"message":"The product has been removed from sale","item":item}
+            return {"message":message,"item":item}
     finally:
         release_connection(conn)
