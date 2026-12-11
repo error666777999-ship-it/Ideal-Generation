@@ -11,6 +11,7 @@ import polls
 import quizzes
 import clicker
 import shop
+import skins
 
 @asynccontextmanager
 async def lifespan(app:FastAPI):
@@ -29,3 +30,4 @@ app.include_router(polls.router, tags=["Polls"] )
 app.include_router(quizzes.router, tags=["Quizzes"] )
 app.include_router(clicker.router, prefix="/clicker", tags=["Clicker"] )
 app.include_router(shop.router, prefix="/shop", tags=["Shop"] )
+app.include_router(skins.router, tags=["Skins"] )
