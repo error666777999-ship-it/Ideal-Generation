@@ -1,18 +1,17 @@
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
-from database import connection_pool
+from app.db.database import connection_pool
 
 
-import routers.auth as auth
-import comments
-import routers.topics as topics
-import routers.posts as posts   
-import routers.polls as polls
-import routers.quizzes as quizzes
-import clicker
-import routers.shop as shop
-import routers.skins as skins
-
+from app.routers import auth
+from app.routers import clicker
+from app.routers import comments
+from app.routers import polls
+from app.routers import posts
+from app.routers import quizzes
+from app.routers import shop
+from app.routers import skins
+from app.routers import topics
 @asynccontextmanager
 async def lifespan(app:FastAPI):
     print("Startup: application started")

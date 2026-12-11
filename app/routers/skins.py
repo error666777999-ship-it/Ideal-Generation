@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from typing import Literal
 
-from routers.auth import get_current_user
-from database import get_connection,release_connection
+from app.routers.auth import get_current_user
+from app.db.database import get_connection,release_connection
 from psycopg2.extras import RealDictCursor
 
 router = APIRouter()
