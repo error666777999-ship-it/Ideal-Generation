@@ -112,7 +112,7 @@ def purchase_item(item_id:int = Path(ge=1), current_user:dict = Depends(get_curr
             "pm_balance":updated_user["pm_balance"],
         }
     except errors.UniqueViolation:
-        raise HTTPException(status_code=409, dateil= "This item have in your inventory")
+        raise HTTPException(status_code=409, datail= "This item have in your inventory")
     finally:
         release_connection(conn)
         
@@ -138,7 +138,7 @@ def get_inventory(current_user: dict = Depends(get_current_user)):
                 """,
                 (current_user["id"],),
             )
-            items = cur.fetchone()
+            items = cur.fetchall()
         return{"items":items}
     finally:
         release_connection(conn)
