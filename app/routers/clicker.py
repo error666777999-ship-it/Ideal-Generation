@@ -1,30 +1,17 @@
-from fastapi import APIRouter,Depends
-from psycopg2.extras import RealDictCursor
-from app.db.database import get_connection, release_connection
-from app.routers.auth import get_current_user
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.core.dependencies import get_current_user
+from app.services import clicker_service
+
 
 router = APIRouter()
 
-@router.post("/click", status_code=200)
-def click_sharon(current_user:dict = Depends(get_current_user)):
-    conn = get_connection()
 
+@router.post("/click", status_code=200)
+def click_sharon(
+    current_user: dict = Depends(get_current_user),
+):
     try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute(
-                """
-                update users
-                set pm_balance = pm_balance+1
-                where id=%s
-                returning pm_balance
-                """,
-                (current_user["id"],),
-            )
-            result = cur.fetchone()
-        conn.commit()
-        return{
-            "message":"Шерон на ПМ",
-            "pm_balance":result["pm_balance"]
-        }
-    finally:
-        release_connection(conn)
+        return clicker_service.click_sharon(current_user)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))

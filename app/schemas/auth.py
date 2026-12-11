@@ -20,3 +20,6 @@ class ProfileUpdate(BaseModel):
 class UserLogin(BaseModel):
     username: str
     password: str
+    
+class RefreshRequest(BaseModel):
+    refresh_token:str
