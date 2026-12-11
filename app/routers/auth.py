@@ -1,5 +1,4 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from fastapi import APIRouter, Depends, HTTPException
 from psycopg2.extras import RealDictCursor
 from app.db.database import get_connection, release_connection
 from fastapi import Depends
@@ -138,6 +137,34 @@ def get_current_user(
     finally:
         release_connection(conn)
     
+@router.get("/me")
+def get_me(user=Depends(get_current_user)):
+    return user
+
+
+@router.patch("/me")
+def update_me (data:ProfileUpdate, user = Depends(get_current_user)):
+    bio = data.bio.strip()
+    user_id = user["id"]
+    conn = get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                Update users set bio = %s 
+                where id = %s
+                returning id, username, bio
+                """,
+                (bio,user_id),
+            )
+            updated_bio = cur.fetchone()
+            if updated_bio is None:
+                raise HTTPException (status_code=404, detail="User not found.")
+        conn.commit()
+        return updated_bio
+    finally:
+        release_connection(conn)
+
 
 
 @router.post ("/logout")
