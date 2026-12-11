@@ -57,7 +57,14 @@ class UserRegister(BaseModel):
         if isinstance(value,str):
             return value.strip()
         return value
-    
+class ProfileUpdate(BaseModel):
+    bio: str = Field(max_length=300)
+class UserLogin(BaseModel):
+    username: str
+    password: str  
+
+  
+     
 @router.post("/register", status_code=201)
 def register_user(data:UserRegister):
     username = data.username.strip()
@@ -92,9 +99,7 @@ def register_user(data:UserRegister):
             
             
             
-class UserLogin(BaseModel):
-    username: str
-    password: str
+
     
     
 @router.post("/login")
@@ -117,9 +122,14 @@ def login_user(data:UserLogin):
             if user is None or not password_hasher.verify(data.password, user["password_hash"]):
                 raise HTTPException(status_code=401, detail="Invalid username or password")
 
-            token = token_urlsafe(32)
-            token_hash = sha256(token.encode("utf-8")).hexdigest()
+            access_token = token_urlsafe(32)
+            refresh_token = token_urlsafe(32)
 
+
+            access_token_hash = sha256(access_token.encode("utf-8")).hexdigest()
+            refresh_token_hash = sha256(refresh_token.encode("utf-8")).hexdigest()            
+            
+            
             cur.execute(
                 """
                 INSERT INTO sessions (token_hash, user_id, expires_at)
@@ -222,8 +232,6 @@ def logout_user(credentials: HTTPAuthorizationCredentials |None = Depends(bearer
     finally:
         release_connection(conn)
 
-class ProfileUpdate(BaseModel):
-    bio: str = Field(max_length=300)
     
 @router.patch("/me")
 def update_me (data:ProfileUpdate, user = Depends(get_current_user)):
