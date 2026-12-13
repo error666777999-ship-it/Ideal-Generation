@@ -7,12 +7,12 @@ load_dotenv()
 connection_pool = ThreadedConnectionPool(
     minconn=1,
     maxconn=5,
-    host=os.getenv("PGHOST", "localhost"),
-    port=int(os.getenv("PGPORT", "5432")),
-    dbname=os.getenv("PGDATABASE", "postgres"),
-    user=os.getenv("PGUSER", "postgres"),
+    host=os.getenv("PGHOST"),
+    port=int(os.getenv("PGPORT")),
+    dbname=os.getenv("PGDATABASE"),
+    user=os.getenv("PGUSER"),
     password=os.getenv("PGPASSWORD"),
-    sslmode=os.getenv("PGSSLMODE", "prefer"),
+    sslmode=os.getenv("PGSSLMODE"),
     connect_timeout=15,
 )
 def get_connection():
