@@ -1,0 +1,375 @@
+const API_BASE = "http://127.0.0.1:8000";
+const state = {
+  accessToken: localStorage.getItem("ig_access_token"),
+  refreshToken: localStorage.getItem("ig_refresh_token"),
+  username: localStorage.getItem("ig_username"),
+  season: "",
+  sort: "newest",
+  offset: 0,
+  limit: 10,
+  search: "",
+  posts: [],
+  topics: [],
+  authMode: "login",
+  currentView: "feed",
+  pmBalance: null
+};
+
+const $ = (selector) => document.querySelector(selector);
+const postFeed = $("#postFeed");
+const feedStatus = $("#feedStatus");
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+  }[char]));
+}
+
+async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
+  if (state.accessToken) headers.Authorization = `Bearer ${state.accessToken}`;
+  let response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+
+  // При истечении access token пробуем один раз обновить пару токенов.
+  if (response.status === 401 && state.refreshToken && !options._retried && path !== "/refresh") {
+    const refreshResponse = await fetch(`${API_BASE}/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: state.refreshToken })
+    });
+    if (refreshResponse.ok) {
+      const tokens = await refreshResponse.json();
+      saveTokens(tokens);
+      return api(path, { ...options, _retried: true });
+    }
+  }
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+  if (!response.ok) {
+    const message = data?.detail || `Ошибка API (${response.status})`;
+    throw new Error(message);
+  }
+  return data;
+}
+
+function saveTokens(tokens) {
+  state.accessToken = tokens.access_token;
+  state.refreshToken = tokens.refresh_token;
+  localStorage.setItem("ig_access_token", tokens.access_token);
+  localStorage.setItem("ig_refresh_token", tokens.refresh_token);
+}
+function setUser(username) {
+  state.username = username;
+  if (username) localStorage.setItem("ig_username", username);
+  else localStorage.removeItem("ig_username");
+  $("#sidebarUsername").textContent = username || "Гость";
+  $("#sidebarAvatar").textContent = username ? username[0].toUpperCase() : "?";
+  $("#sidebarStatus").textContent = username ? "В сети" : "Не авторизован";
+  $("#topAuth").textContent = username ? "Выйти" : "Войти";
+  $("#openAuth").title = username ? "Выйти из аккаунта" : "Войти или зарегистрироваться";
+}
+function showToast(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2600);
+}
+function showError(message) {
+  feedStatus.textContent = message;
+  feedStatus.classList.remove("success");
+}
+function seasonQuery() {
+  return state.season ? `&season=${encodeURIComponent(state.season)}` : "";
+}
+
+async function loadTopics() {
+  try {
+    state.topics = await api("/topics?limit=100&sort=oldest");
+    const select = $("#topicSelect");
+    select.innerHTML = state.topics.length
+      ? state.topics.map(topic => `<option value="${topic.id}">${escapeHtml(topic.season)} — ${escapeHtml(topic.title)}</option>`).join("")
+      : '<option value="">Темы пока не созданы</option>';
+  } catch (error) {
+    $("#topicSelect").innerHTML = '<option value="">Не удалось загрузить темы</option>';
+    console.error("Topics:", error);
+  }
+}
+
+async function loadPosts(append = false) {
+  if (!append) {
+    state.offset = 0;
+    state.posts = [];
+    postFeed.innerHTML = "";
+  }
+  feedStatus.textContent = "Загружаем публикации...";
+  try {
+    const params = new URLSearchParams({
+      limit: String(state.limit),
+      offset: String(state.offset),
+      sort: state.sort === "popular" ? "newest" : state.sort
+    });
+    if (state.season) params.set("season", state.season);
+    if (state.search.trim()) params.set("q", state.search.trim());
+    const posts = await api(`/posts?${params.toString()}`);
+    state.posts = append ? [...state.posts, ...posts] : posts;
+    renderPosts(posts, append);
+    feedStatus.textContent = posts.length ? "" : "Здесь пока тихо. Создай первую публикацию!";
+    $("#loadMore").hidden = posts.length < state.limit;
+  } catch (error) {
+    showError(`Не удалось загрузить ленту: ${error.message}. Проверь, запущен ли FastAPI.`);
+    $("#loadMore").hidden = true;
+  }
+}
+
+function renderPosts(posts, append = false) {
+  if (!append) postFeed.innerHTML = "";
+  if (!posts.length && !append) {
+    postFeed.innerHTML = '<div class="empty-state"><strong>Пока нет публикаций</strong>Стань первым, кто начнёт разговор в этом мире.</div>';
+    return;
+  }
+  posts.forEach(post => postFeed.insertAdjacentHTML("beforeend", postCard(post)));
+}
+
+function postCard(post) {
+  const author = post.author || post.username || "Участник";
+  const season = post.season || "Сообщество";
+  const title = escapeHtml(post.title || "Без названия");
+  const body = escapeHtml(post.body || "");
+  const spoiler = Boolean(post.is_spoiler);
+  const image = post.image_url ? `<img class="post-media" src="${escapeHtml(post.image_url)}" alt="Изображение публикации" loading="lazy" onerror="this.remove()">` : "";
+  const video = post.video_url ? `<p><a class="post-action" href="${escapeHtml(post.video_url)}" target="_blank" rel="noreferrer">▶ Открыть видео</a></p>` : "";
+  const likes = Number(post.likes || 0);
+  const dislikes = Number(post.dislikes || 0);
+  const comments = Number(post.comments_count || 0);
+  return `<article class="post-card" data-post-id="${post.id}">
+    <div class="vote-column">
+      <button class="vote-button" data-reaction="1" title="Нравится">▲</button>
+      <span class="vote-count">${likes - dislikes}</span>
+      <button class="vote-button" data-reaction="-1" title="Не нравится">▼</button>
+    </div>
+    <div class="post-main">
+      <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><strong>${escapeHtml(season)}</strong><span>·</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
+      <h3 class="post-title">${title}</h3>
+      ${spoiler ? `<div class="spoiler-box" data-spoiler>⚠ Спойлер — нажми, чтобы показать текст</div><div class="post-body" hidden>${body}</div>` : `<div class="post-body">${body}</div>`}
+      ${image}${video}
+      <div class="post-actions">
+        <button class="post-action comment-action" data-comments>▤ ${comments} комментариев</button>
+        <button class="post-action" data-share>↗ Поделиться</button>
+        <button class="post-action" data-save>▱ Сохранить</button>
+      </div>
+      <div class="comments-box"><div class="comments-list">Загрузка комментариев...</div><form class="comment-form"><input name="body" maxlength="2000" placeholder="Написать комментарий..." required><button>Отправить</button></form></div>
+    </div>
+  </article>`;
+}
+function formatDate(value) {
+  if (!value) return "недавно";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "недавно" : date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+}
+function requireAuth() {
+  if (!state.accessToken) {
+    openModal("authModal");
+    showToast("Сначала войди или зарегистрируйся");
+    return false;
+  }
+  return true;
+}
+function openModal(id) { $(`#${id}`).hidden = false; }
+function closeModal(id) { $(`#${id}`).hidden = true; }
+
+async function loadComments(postId, box) {
+  const list = box.querySelector(".comments-list");
+  try {
+    const comments = await api(`/posts/${postId}/comments?limit=50&sort=oldest`);
+    list.innerHTML = comments.length
+      ? comments.map(comment => `<div class="comment-row"><strong>${escapeHtml(comment.author || comment.username || "Участник")}</strong>${escapeHtml(comment.body)}</div>`).join("")
+      : '<div class="comment-row">Комментариев пока нет. Начни обсуждение!</div>';
+  } catch (error) { list.textContent = `Не удалось загрузить комментарии: ${error.message}`; }
+}
+
+async function loadPm() {
+  if (!state.accessToken) { $("#pmBalance").textContent = "—"; $("#clickerMessage").textContent = "Войди в аккаунт, чтобы копить PM."; return; }
+  // У текущего API есть операция начисления PM, но отдельного GET-баланса в проверенных роутерах нет.
+  $("#clickerMessage").textContent = "Нажимай на Шерон — баланс вернётся от API.";
+}
+async function clickSharon() {
+  if (!requireAuth()) return;
+  const button = $("#clickSharon");
+  button.disabled = true;
+  try {
+    const result = await api("/clicker/click", { method: "POST" });
+    if (result.pm_balance !== undefined) $("#pmBalance").textContent = result.pm_balance;
+    $("#clickerMessage").textContent = result.message || "Получена первоначальная материя!";
+    showToast("+1 PM");
+  } catch (error) { showToast(error.message); }
+  finally { button.disabled = false; }
+}
+
+async function submitAuth(event) {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const payload = { username: form.get("username"), password: form.get("password") };
+  const message = $("#authMessage");
+  message.textContent = "Подождите...";
+  message.classList.remove("success");
+  try {
+    if (state.authMode === "register") {
+      await api("/register", { method: "POST", body: JSON.stringify(payload) });
+      message.textContent = "Аккаунт создан. Теперь войди.";
+      message.classList.add("success");
+      setAuthMode("login");
+      return;
+    }
+    const tokens = await api("/login", { method: "POST", body: JSON.stringify(payload) });
+    saveTokens(tokens);
+    setUser(payload.username);
+    closeModal("authModal");
+    event.currentTarget.reset();
+    await loadPm();
+    showToast("Ты успешно вошёл!");
+    await loadPosts();
+  } catch (error) { message.textContent = error.message; }
+}
+function setAuthMode(mode) {
+  state.authMode = mode;
+
+  $("#authTitle").textContent =
+    mode === "login" ? "Войти в сообщество" : "Создать аккаунт";
+
+  $("#authSubmit").textContent =
+    mode === "login" ? "Войти" : "Зарегистрироваться";
+
+  const passwordInput = $("#authForm input[name=password]");
+
+  passwordInput.autocomplete =
+    mode === "login" ? "current-password" : "new-password";
+
+  passwordInput.minLength = mode === "login" ? 1 : 8;
+
+  document.querySelectorAll("[data-auth-mode]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.authMode === mode
+    );
+  });
+
+  $("#authMessage").textContent = "";
+}
+async function logout() {
+  try { if (state.accessToken) await api("/logout", { method: "POST" }); } catch (error) { console.warn(error); }
+  state.accessToken = null; state.refreshToken = null;
+  localStorage.removeItem("ig_access_token"); localStorage.removeItem("ig_refresh_token");
+  setUser(null); await loadPm(); showToast("Ты вышел из аккаунта.");
+}
+
+function setSeason(season) {
+  state.season = season;
+  document.querySelectorAll("[data-season]").forEach(el => el.classList.toggle("active", el.dataset.season === season));
+  $("#activeFilter").hidden = !season;
+  $("#activeFilter").textContent = season ? `Фильтр мира: ${season} ×` : "";
+  loadPosts();
+}
+function setView(view) {
+  state.currentView = view;
+  const titles = {feed:"Лента",discover:"Найти сообщества",saved:"Сохранённое",popular:"Популярное",questions:"Вопросы",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин"};
+  $("#currentSection").textContent = titles[view] || "Лента";
+  document.querySelectorAll("[data-view]").forEach(el => el.classList.toggle("active", el.dataset.view === view));
+  if (["questions","theories","creative"].includes(view)) {
+    const term = {questions:"вопрос",theories:"теория",creative:"творч"}[view];
+    state.search = term; $("#searchInput").value = term;
+  } else if (view === "popular") {
+    state.sort = "popular";
+    document.querySelectorAll("[data-sort]").forEach(el => el.classList.toggle("active", el.dataset.sort === "popular"));
+  } else if (view === "feed") {
+    state.search = ""; $("#searchInput").value = "";
+  } else if (["polls","quizzes","shop","saved","discover"].includes(view)) {
+    postFeed.innerHTML = `<div class="empty-state"><strong>${titles[view]}</strong>${view === "polls" ? "Опросы создаются внутри публикаций. Здесь скоро появится отдельная подборка." : view === "quizzes" ? "Викторины уже доступны через API. Интерфейс прохождения добавим следующим этапом." : view === "shop" ? "Магазин доступен через API. Подключим витрину товаров и инвентарь следующим этапом." : "Этот раздел пока готовится."}</div>`;
+    feedStatus.textContent = ""; return;
+  }
+  loadPosts();
+}
+
+postFeed.addEventListener("click", async event => {
+  const card = event.target.closest(".post-card");
+  if (!card) return;
+  const postId = card.dataset.postId;
+  if (event.target.closest("[data-reaction]")) {
+    if (!requireAuth()) return;
+    const reaction = Number(event.target.closest("[data-reaction]").dataset.reaction);
+    try { await api(`/posts/${postId}/reaction`, { method:"PUT", body:JSON.stringify({reaction}) }); await loadPosts(); }
+    catch (error) { showToast(error.message); }
+  }
+  if (event.target.closest("[data-comments]")) {
+    const box = card.querySelector(".comments-box");
+    box.classList.toggle("open");
+    if (box.classList.contains("open")) loadComments(postId, box);
+  }
+  if (event.target.closest("[data-spoiler]")) {
+    const spoiler = card.querySelector("[data-spoiler]");
+    spoiler.hidden = true; card.querySelector(".post-body").hidden = false;
+  }
+  if (event.target.closest("[data-share]")) {
+    try { await navigator.clipboard.writeText(`${location.origin}/#post-${postId}`); showToast("Ссылка скопирована"); }
+    catch { showToast("Не удалось скопировать ссылку"); }
+  }
+  if (event.target.closest("[data-save]")) showToast("Сохранение публикаций пока не поддерживается API.");
+});
+postFeed.addEventListener("submit", async event => {
+  if (!event.target.matches(".comment-form")) return;
+  event.preventDefault();
+  if (!requireAuth()) return;
+  const card = event.target.closest(".post-card");
+  const input = event.target.elements.body;
+  try {
+    await api(`/posts/${card.dataset.postId}/comments`, { method:"POST", body:JSON.stringify({body:input.value}) });
+    input.value = ""; await loadComments(card.dataset.postId, card.querySelector(".comments-box"));
+    showToast("Комментарий добавлен");
+  } catch (error) { showToast(error.message); }
+});
+
+$("#authForm").addEventListener("submit", submitAuth);
+$("#postForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!requireAuth()) return;
+  const data = new FormData(event.currentTarget);
+  const payload = {
+    topic_id:Number(data.get("topic_id")), title:data.get("title"), body:data.get("body"),
+    image_url:data.get("image_url") || null, video_url:data.get("video_url") || null,
+    is_spoiler:data.get("is_spoiler") === "on"
+  };
+  try {
+    await api("/posts", {method:"POST",body:JSON.stringify(payload)});
+    closeModal("postModal"); event.currentTarget.reset(); showToast("Публикация создана!");
+    await loadPosts();
+  } catch (error) { $("#postMessage").textContent = error.message; }
+});
+document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => closeModal(button.dataset.close)));
+document.querySelectorAll(".modal-backdrop").forEach(backdrop => backdrop.addEventListener("click", event => { if (event.target === backdrop) backdrop.hidden = true; }));
+document.querySelectorAll("[data-auth-mode]").forEach(button => button.addEventListener("click", () => setAuthMode(button.dataset.authMode)));
+$("#openAuth").addEventListener("click", () => state.accessToken ? logout() : openModal("authModal"));
+$("#topAuth").addEventListener("click", () => state.accessToken ? logout() : openModal("authModal"));
+$("#openPostModal").addEventListener("click", async () => { if (!requireAuth()) return; await loadTopics(); openModal("postModal"); });
+$("#clickSharon").addEventListener("click", clickSharon);
+$("#loadMore").addEventListener("click", () => { state.offset += state.limit; loadPosts(true); });
+$("#refreshFeed").addEventListener("click", event => { event.preventDefault(); loadPosts(); });
+$("#themeToggle").addEventListener("click", () => { document.body.classList.toggle("light"); localStorage.setItem("ig_theme", document.body.classList.contains("light") ? "light" : "dark"); });
+document.querySelectorAll("[data-season]").forEach(button => button.addEventListener("click", () => setSeason(button.dataset.season)));
+document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
+document.querySelectorAll("[data-sort]").forEach(button => button.addEventListener("click", () => {
+  state.sort = button.dataset.sort;
+  document.querySelectorAll("[data-sort]").forEach(el => el.classList.toggle("active", el === button));
+  loadPosts();
+}));
+let searchTimer;
+$("#searchInput").addEventListener("input", event => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { state.search = event.target.value; loadPosts(); }, 350);
+});
+
+if (localStorage.getItem("ig_theme") === "light") document.body.classList.add("light");
+setUser(state.username);
+loadTopics();
+loadPosts();
+loadPm();

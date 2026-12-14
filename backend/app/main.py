@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from app.db.database import (connection_pool,DatabaseUnavailableError)
+from fastapi.middleware.cors import CORSMiddleware
 
 import logging
 import psycopg2
@@ -25,6 +26,18 @@ async def lifespan(app:FastAPI):
     print("Shutdown: connection pool closed")
 
 app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:8765",
+        "http://localhost:8765",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 @app.exception_handler(DatabaseUnavailableError)
 async def database_unavailable_handler(
