@@ -47,3 +47,4 @@ def get_user_skins(user_id):
             return cur.fetchall()
     finally:
         release_connection(conn)
+        
