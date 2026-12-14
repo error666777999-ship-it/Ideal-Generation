@@ -48,3 +48,55 @@ def get_user_skins(user_id):
     finally:
         release_connection(conn)
         
+def activate_skin(user_id, skin_id):
+    conn = get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor)as cur:
+            cur.execute(
+                """
+                select id
+                from users
+                where id = %s
+                for update
+                """,
+                (user_id,),
+            )
+            if cur.fetchone() is None:
+                conn.rollback()
+                return None
+            cur.execute(
+                """
+                select id
+                from user_skins
+                where id = %s and user_id = %s
+                """,
+                (skin_id,user_id)
+            )
+            if cur.fetchone() is None:
+                conn.rollback()
+                return None
+            
+            cur.execute(
+                """
+                update user_skins
+                set is_active = FALSE
+                where user_id = %s and is_active = TRUE
+                """,
+                (user_id,),
+            )
+            
+            cur.execute(
+                """
+                update user_skins
+                set is_active = TRUE
+                where id = %s and user_id = %s
+                returning id,name,image_url,model_type,is_active,created_at
+                """,
+                (skin_id, user_id),
+            )
+            skin = cur.fetchone()
+            
+        conn.commit()
+        return skin
+    finally:
+        release_connection(conn)

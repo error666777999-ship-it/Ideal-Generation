@@ -12,20 +12,12 @@ def get_posts(season, query, limit, offset, sort):
 
             cur.execute(
                 f"""
-                SELECT
-                    posts.id,
-                    posts.title,
-                    posts.body,
-                    posts.image_url,
-                    posts.video_url,
-                    posts.is_spoiler,
-                    posts.created_at,
-                    users.username AS author,
-                    topics.title AS topic,
-                    topics.season,
+                SELECT posts.id, posts.title, posts.body, posts.image_url,
+                    posts.video_url, posts.is_spoiler, posts.created_at,
+                    users.username AS author, topics.title AS topic, topics.season,
                     (
                         SELECT count(*)
-                        FROM post_reactions
+                        FROM post_reactions 
                         WHERE post_id = posts.id AND reaction = 1
                     ) AS likes,
                     (
@@ -42,18 +34,15 @@ def get_posts(season, query, limit, offset, sort):
                 JOIN users ON users.id = posts.author_id
                 JOIN topics ON topics.id = posts.topic_id
                 WHERE posts.is_hidden = FALSE
-                  AND (%s::text IS NULL OR topics.season = %s)
-                  AND (%s::text IS NULL OR posts.title ILIKE %s)
+                    AND (%s::text IS NULL OR topics.season = %s)
+                    AND (%s::text IS NULL OR posts.title ILIKE %s)
                 ORDER BY posts.id {order}
                 LIMIT %s OFFSET %s
                 """,
                 (
-                    season,
-                    season,
-                    query,
+                    season, season, query,
                     f"%{query}%" if query is not None else None,
-                    limit,
-                    offset,
+                    limit, offset,
                 ),
             )
 
@@ -70,22 +59,14 @@ def get_post_by_id(post_id):
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """
-                SELECT
-                    posts.id,
-                    posts.title,
-                    posts.body,
-                    posts.image_url,
-                    posts.video_url,
-                    posts.is_spoiler,
-                    posts.created_at,
-                    users.username AS author,
-                    topics.title AS topic,
-                    topics.season
+                SELECT posts.id, posts.title, posts.body, posts.image_url,
+                    posts.video_url, posts.is_spoiler, posts.created_at,
+                    users.username AS author, topics.title AS topic, topics.season
                 FROM posts
                 JOIN users ON users.id = posts.author_id
                 JOIN topics ON topics.id = posts.topic_id
                 WHERE posts.id = %s
-                  AND posts.is_hidden = FALSE
+                    AND posts.is_hidden = FALSE
                 """,
                 (post_id,),
             )
@@ -127,13 +108,8 @@ def create_post(
             cur.execute(
                 """
                 INSERT INTO posts (
-                    author_id,
-                    topic_id,
-                    title,
-                    body,
-                    image_url,
-                    video_url,
-                    is_spoiler
+                    author_id, topic_id, title,
+                    body, image_url, video_url, is_spoiler
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
                 RETURNING
@@ -141,13 +117,8 @@ def create_post(
                     image_url, video_url, is_spoiler, created_at
                 """,
                 (
-                    author_id,
-                    topic_id,
-                    title,
-                    body,
-                    image_url,
-                    video_url,
-                    is_spoiler,
+                    author_id, topic_id, title, body,
+                    image_url, video_url, is_spoiler,
                 ),
             )
 
@@ -244,11 +215,7 @@ def save_reaction(user_id, post_id, reaction):
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """
-                INSERT INTO post_reactions (
-                    user_id,
-                    post_id,
-                    reaction
-                )
+                INSERT INTO post_reactions (user_id, post_id, reaction)
                 VALUES (%s, %s, %s)
                 ON CONFLICT (user_id, post_id)
                 DO UPDATE SET reaction = EXCLUDED.reaction
@@ -273,8 +240,7 @@ def get_reactions(post_id):
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """
-                SELECT
-                    count(*) FILTER (WHERE reaction = 1) AS likes,
+                SELECT count(*) FILTER (WHERE reaction = 1) AS likes,
                     count(*) FILTER (WHERE reaction = -1) AS dislikes
                 FROM post_reactions
                 WHERE post_id = %s
@@ -312,13 +278,7 @@ def moderate_post(post_id, moderator_id, action, reason):
 
             cur.execute(
                 """
-                INSERT INTO moderation_logs (
-                    moderator_id,
-                    target_type,
-                    target_id,
-                    action,
-                    reason
-                )
+                INSERT INTO moderation_logs (moderator_id, target_type, target_id, action, reason)
                 VALUES (%s, %s, %s, %s, %s)
                 """,
                 (moderator_id, "post", post_id, action, reason),
