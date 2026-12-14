@@ -8,7 +8,7 @@ load_dotenv()
 
 connection_pool = ThreadedConnectionPool(
     minconn=1,
-    maxconn=5,
+    maxconn=10,
     host=os.getenv("PGHOST"),
     port=int(os.getenv("PGPORT")),
     dbname=os.getenv("PGDATABASE"),
