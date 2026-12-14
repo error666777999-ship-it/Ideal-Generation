@@ -195,3 +195,39 @@ def refresh_session (old_refresh_hash, new_access_hash, new_refresh_hash):
         return session
     finally:
         release_connection(conn)
+        
+def get_user_sessions(user_id:int):
+    conn = get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                select id, started_at, expires_at, refresh_expires_at
+                from sessions
+                where user_id = %s and refresh_expires_at > now()
+                order by started_at desc
+                """,
+                (user_id,),
+            )
+            
+            return cur.fetchall()
+    finally:
+        release_connection(conn)
+        
+def delete_user_session(user_id:int,session_id:int):
+    conn = get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                delete from sessions
+                where id = %s and user_id = %s
+                returning id
+                """,
+                (session_id,user_id),
+            )
+            session = cur.fetchone()
+        conn.commit()
+        return session
+    finally:
+        release_connection(conn)

@@ -84,3 +84,20 @@ def refresh_tokens(data:RefreshRequest):
             status_code=error.status_code,
             detail=error.detail,
         )
+        
+@router.get("/sessions")
+def get_sessions(current_user:dict = Depends(get_current_user)):
+    try:
+        return auth_service.get_sessions(current_user)
+    except AuthError as error:
+        handle_auth_error(error)
+
+@router.delete("/sessions/session_id")
+def delete_session(session_id:int,current_user:dict = Depends(get_current_user)):
+    try:
+        return auth_service.delete_user_session(
+            session_id,
+            current_user,
+        )
+    except AuthError as error:
+        handle_auth_error(error)

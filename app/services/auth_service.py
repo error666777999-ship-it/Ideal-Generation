@@ -130,3 +130,21 @@ def refresh_user_tokens(refresh_token: str):
         "refresh_token": new_refresh_token,
         "token_type": "bearer",
     }
+    
+def get_sessions(user):
+    sessions = auth_repository.get_user_sessions(user["id"])
+    return{
+        "sessions":sessions,
+        "total":len(sessions),
+    }
+
+def delete_user_session(session_id:int,user):
+    session = auth_repository.delete_user_session(
+        user["id"],session_id,
+    )
+    if session is None:
+        raise AuthError(404,"Session not found")
+    return{
+        "message": "Session terminated successfully",
+        "session_id": session["id"],
+    }
