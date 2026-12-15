@@ -204,3 +204,40 @@ form textarea{resize:vertical;line-height:1.6}
 .single-post-comments{border-top:1px solid var(--line);margin-top:25px;padding-top:18px}.single-post-comments form{display:flex;gap:8px}.single-post-comments input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px;color:var(--text)}.single-post-comments button{border:0;border-radius:8px;background:var(--accent2);color:white;padding:0 16px}
 @media(max-width:1100px){.post-feed.density-compact{grid-template-columns:repeat(2,minmax(0,1fr))}.clicker-layout,.feature-columns{grid-template-columns:1fr}}
 @media(max-width:760px){.feature-panel{padding:16px 10px 90px}.feature-heading h1{font-size:24px}.shop-grid,.season-grid{grid-template-columns:1fr}.post-feed.density-compact{grid-template-columns:1fr}.post-feed.density-compact .post-body{max-height:none}.post-feed.density-compact .post-image-wrap .post-media{max-height:420px}.clicker-layout{display:flex;flex-direction:column}.clicker-shop{order:2}.shop-item{align-items:flex-start}.single-post-body{padding:14px}.single-post-body h1{font-size:21px}}
+
+/* Final layout refinements */
+.vote-column{min-width:46px}
+.vote-button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:20px}
+.vote-button span{font-size:10px;font-weight:700;color:var(--muted)}
+.vote-up{color:#c18af5}
+.vote-down{color:#7f9de8}
+.vote-up:hover,.vote-up.voted{color:#d9a9ff}
+.vote-down:hover,.vote-down.voted{color:#a9bfff}
+.season-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.season-tile{min-height:112px;padding:16px 12px 13px 48px;border-radius:7px}
+.season-rank{left:10px;top:13px;width:25px;height:25px}
+.season-name{font-size:15px;line-height:1.25}
+.season-tile small{font-size:10px;line-height:1.35}
+.season-tile b{font-size:10px}
+.season-blue{background:#203c61}.season-green{background:#124b2b}.season-red{background:#64251f}.season-violet{background:#403064}
+.season-blue .season-rank{background:#3da5f5;color:#081c2c}
+.season-green .season-rank{background:#22c55e;color:#052b12}
+.season-red .season-rank{background:#fb684d;color:#3b1008}
+.season-violet .season-rank{background:#a78bfa;color:#211342}
+.post-feed.density-compact .post-card{border-radius:12px}
+.post-feed.density-compact .post-image-wrap .post-media{max-height:210px}
+.post-feed.density-comfortable .post-card{padding:20px;border-radius:16px}
+.post-feed.density-comfortable .post-image-wrap .post-media{max-height:680px}
+.post-feed.density-comfortable .post-body{font-size:14px;line-height:1.8}
+.post-feed.density-comfortable .post-title{font-size:21px}
+.poll-card{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.poll-card-heading{font-weight:800;margin-bottom:12px}
+.poll-option{position:relative;display:flex;align-items:center;gap:10px;padding:10px;margin:7px 0;border:1px solid var(--line);border-radius:9px;background:var(--card);overflow:hidden}
+.poll-option input{accent-color:var(--accent)}
+.poll-option span{flex:1;z-index:1}
+.poll-option small{z-index:1;color:var(--muted)}
+.poll-option i{position:absolute;left:0;top:0;bottom:0;background:rgba(150,85,220,.15);pointer-events:none}
+.poll-interactive{margin-top:12px}
+@media(max-width:1250px){.season-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.season-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.season-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.season-tile{min-height:105px;padding:13px 8px 12px 42px}.season-name{font-size:13px}.post-feed.density-comfortable .post-title{font-size:18px}}
