@@ -1,59 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 606" shape-rendering="crispEdges">
-<defs><clipPath id="frame"><rect width="330" height="606" rx="18"/></clipPath></defs>
-<g clip-path="url(#frame)">
-<rect width="330" height="606" fill="#211a31"/>
-<rect x="33" y="18" width="264" height="570" rx="18" fill="#30243c"/>
-<!-- hair behind head -->
-<path fill="#bd8968" d="M72 50 152 8 224 21 279 65 282 180 260 232 78 230 52 151Z"/>
-<path fill="#d4a17d" d="M80 45 151 8 153 91 124 124 71 130 61 88Z"/>
-<path fill="#a9785d" d="M154 14 219 28 261 67 253 126 220 112 194 63Z"/>
-<!-- neck -->
-<path fill="#c78e76" d="M132 204h73v68h-73z"/>
-<!-- face -->
-<path fill="#d8a68a" d="M79 79 118 48 197 50 241 92 242 169 217 220 166 243 107 218 76 168Z"/>
-<path fill="#c48e76" d="M80 135 96 196 125 222 103 205 78 171Z"/>
-<path fill="#e6b79a" d="M105 66 151 39 156 91 119 112 91 139 85 104Z"/>
-<path fill="#bd896d" d="M194 57 230 90 236 159 216 193 211 116Z"/>
-<!-- hair fringe -->
-<path fill="#bd8968" d="M83 81 92 31 151 10 153 72 130 107 113 87 101 126 83 131Z"/>
-<path fill="#d7a27e" d="M112 24 151 10 151 85 129 106 119 79Z"/>
-<path fill="#a9785d" d="M153 14 183 20 184 79 164 94 153 72Z"/>
-<!-- eyes -->
-<path fill="#342c31" d="M93 125 111 111 139 113 149 136 143 164 119 175 95 159Z"/>
-<path fill="#342c31" d="M170 113 198 109 220 123 223 154 204 172 178 163 165 140Z"/>
-<path fill="#e8e8dc" d="M101 132 119 120 139 125 142 151 125 163 106 153Z"/>
-<path fill="#e8e8dc" d="M176 125 198 119 214 132 214 155 195 164 178 151Z"/>
-<path fill="#4e795d" d="M113 124 133 124 137 151 122 160 111 149Z"/>
-<path fill="#4e795d" d="M183 123 204 123 207 151 192 161 181 149Z"/>
-<path fill="#22242a" d="M120 125 134 128 134 153 122 157Z"/>
-<path fill="#22242a" d="M190 124 204 128 204 153 191 157Z"/>
-<path fill="#fff" d="M112 126h7v8h-7zM182 125h7v8h-7z"/>
-<!-- nose and mouth -->
-<path fill="#b77d6d" d="M153 153 165 157 160 178 148 176Z"/>
-<path fill="#a66e68" d="M126 195 155 202 181 195 174 207 151 212 132 205Z"/>
-<!-- shirt -->
-<path fill="#f0eee7" d="M91 253 132 232 203 235 244 264 265 389 245 425 82 424 64 363Z"/>
-<path fill="#f2a83d" d="M91 253 132 232 150 248 132 279 107 305 74 291Z"/>
-<path fill="#f2a83d" d="M203 235 244 264 265 301 233 315 214 283Z"/>
-<path fill="#f2a83d" d="M225 286 257 300 250 405 222 420 204 382Z"/>
-<path fill="#f2a83d" d="M78 311 104 319 98 393 72 380Z"/>
-<path fill="#d69a37" d="M132 236 154 249 142 279 122 271Z"/>
-<!-- folded arms -->
-<path fill="#d6a087" d="M78 310 137 303 164 322 159 352 119 364 77 351Z"/>
-<path fill="#c48a73" d="M78 329 131 324 156 337 145 358 94 363 70 350Z"/>
-<path fill="#e0ad91" d="M114 305 159 309 176 329 160 348 127 341Z"/>
-<!-- waist and shorts -->
-<path fill="#eeeae3" d="M94 411 236 408 229 482 190 509 104 489Z"/>
-<path fill="#d2d0cc" d="M143 417 171 423 157 479 127 492 115 470Z"/>
-<path fill="#f5f2ed" d="M178 421 218 415 216 477 187 491Z"/>
-<!-- legs -->
-<path fill="#d49a80" d="M104 480 161 482 157 563 112 567 94 548Z"/>
-<path fill="#e0a88e" d="M173 480 224 477 232 550 217 570 176 563Z"/>
-<path fill="#c58a74" d="M112 499 151 501 147 549 113 550Z"/>
-<path fill="#c58a74" d="M182 497 217 495 221 548 184 549Z"/>
-<!-- shoes -->
-<path fill="#242326" d="M94 550 157 553 162 580 102 577 92 567Z"/>
-<path fill="#242326" d="M176 552 231 550 239 575 229 586 174 578Z"/>
-<path fill="#101114" d="M100 574 161 578 158 588 103 586Z"/>
-<path fill="#101114" d="M177 575 238 574 234 588 178 584Z"/>
-</g></svg>
+<defs><linearGradient id="hair" x2="1" y2="1"><stop stop-color="#d87842"/><stop offset=".55" stop-color="#a9472b"/><stop offset="1" stop-color="#71301f"/></linearGradient><linearGradient id="skin" x2="0" y2="1"><stop stop-color="#f2c5a8"/><stop offset="1" stop-color="#c98d73"/></linearGradient></defs>
+<rect width="330" height="606" rx="18" fill="#211a31"/><rect x="26" y="16" width="278" height="574" rx="18" fill="#30243c"/>
+<!-- hair mass and long side locks --><path fill="url(#hair)" d="M62 55 110 14 208 12 270 58 283 171 267 280 244 350 220 304 205 215 94 221 84 317 57 352 45 235 42 123Z"/>
+<!-- legs / boots --><path fill="#252737" d="M104 444h57v112l-12 24h-51l-8-20zM174 444h57l8 113-12 23h-53l-7-20z"/><path fill="#171923" d="M91 554h71v32H94zM174 554h69v32h-69z"/><path fill="#e34e56" d="M99 562h28v8H99z"/><path fill="#4d8df4" d="M203 562h28v8h-28z"/>
+<!-- body uniform --><path fill="#252a3d" d="M94 232 133 211h67l40 22 28 130-26 105H86L62 359Z"/><path fill="#3b4054" d="m132 216 33 23 35-25 17 36-27 35h-55l-25-36z"/><path fill="#171c2c" d="M145 237h39v206h-39z"/><path fill="#b9bdc9" d="M145 237h39v12h-39zM145 426h39v15h-39z"/><path fill="#c7a34e" d="M204 259h24v30h-24z"/><path fill="#d6bd72" d="M209 264h14v7h-14z"/><path fill="#111827" d="M83 287 111 281l16 96-35 17-28-20zM219 281l28 8 27 89-31 20-29-18z"/><path fill="#444b60" d="M76 363h35v18H76zM234 363h34v18h-34z"/><path fill="#111827" d="M106 319h30v75h-30zM194 319h30v75h-30z"/><path fill="#858b9d" d="M111 328h20v8h-20zM199 328h20v8h-20z"/>
+<!-- arms and hands --><path fill="#252a3d" d="M95 250 65 278 47 368l28 13 39-85zM234 250l31 29 18 88-29 17-37-83z"/><path fill="#b8bdca" d="M53 354h34v16H53zM255 351h33v16h-33z"/><path fill="url(#skin)" d="m46 365 29 8-3 39-25 8-15-21zM265 360l25-4 17 27-12 30-27-11z"/>
+<!-- neck --><path fill="url(#skin)" d="M132 190h67v48h-67z"/>
+<!-- head --><path fill="url(#skin)" d="m86 82 36-44 82-8 54 48 3 93-32 58-63 23-61-29-28-55z"/>
+<!-- hair cap, fringe and locks --><path fill="url(#hair)" d="M68 108 72 49 119 12l90-2 66 52 10 73-30-21-15-49-32 32-26-45-20 54-24-28-30 44-20-17-4 84-24 72-20-66z"/><path fill="#e18a4c" d="m112 24 47-14-11 69-31 30-17-19z"/><path fill="#8b3925" d="m181 10 34 5 45 39 7 54-32-26-27-41-27 52-18-16z"/><path fill="#b84f2d" d="m74 90 27-45-4 105-18 71-18 38-4-96zM238 92l30 18 10 91-29 80-16-73z"/>
+<!-- eyebrows / eyes --><path fill="#4b2d29" d="m103 119 40-9 5 9-40 11zM177 110l40 8-3 12-39-9z"/><path fill="#f8eee4" d="m105 132 36-6 9 24-17 22-27-9zM179 129l35 5 6 24-19 17-25-15z"/><path fill="#39795a" d="m119 132 19-1 5 23-16 13-12-13zM188 134l18 2 6 20-16 13-12-15z"/><path fill="#20232b" d="m127 133 10 2 3 18-12 11zM195 136l10 2 3 17-12 12z"/><path fill="#fff" d="M119 132h7v7h-7zM188 134h7v7h-7z"/>
+<!-- nose and mouth --><path fill="#b97868" d="m157 157 13 4-6 17-12-3z"/><path fill="#8e4b4b" d="m132 194 22 5 26-7-5 11-21 7-18-6z"/>
+<!-- police shoulder beacons --><rect x="81" y="246" width="25" height="12" rx="2" fill="#ef4b58"/><rect x="224" y="246" width="25" height="12" rx="2" fill="#4d8df4"/><path fill="#f4d3a5" d="M87 249h12v4H87zM230 249h12v4h-12z"/>
+</svg>
