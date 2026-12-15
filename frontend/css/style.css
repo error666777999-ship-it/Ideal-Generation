@@ -241,3 +241,10 @@ form textarea{resize:vertical;line-height:1.6}
 @media(max-width:1250px){.season-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){.season-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.season-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.season-tile{min-height:105px;padding:13px 8px 12px 42px}.season-name{font-size:13px}.post-feed.density-comfortable .post-title{font-size:18px}}
+
+.clicker-character{display:block;width:min(100%,245px);height:285px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 14px 22px #0006);transition:transform .18s ease}
+.sharon-button{min-height:390px;gap:8px;overflow:hidden}
+.sharon-button:hover .clicker-character{transform:translateY(-5px) scale(1.025)}
+.sharon-button:active .clicker-character{transform:translateY(3px) scale(.98)}
+.sharon-orb{display:none}
+@media(max-width:760px){.clicker-character{height:250px}.sharon-button{min-height:340px}}
