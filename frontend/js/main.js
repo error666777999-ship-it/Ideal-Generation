@@ -349,11 +349,11 @@ function setSeason(season) {
 }
 function setView(view) {
   state.currentView = view;
-  const titles = {feed:"Лента",discover:"Новое",popular:"Популярное",questions:"Обсуждения",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин",clicker:"Кликер Шэрона",seasons:"Сезоны",rules:"Правила сообщества",help:"Помощь",feedback:"Обратная связь"};
+  const titles = {feed:"Лента",discover:"Новое",popular:"Популярное",questions:"Обсуждения",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин",clicker:"Кликер Шэрон",seasons:"Сезоны",rules:"Правила сообщества",help:"Помощь",feedback:"Обратная связь"};
   $("#currentSection").textContent = titles[view] || "Лента";
   document.querySelectorAll("[data-view]").forEach(el => el.classList.toggle("active", el.dataset.view === view));
   if (["clicker","shop","polls","quizzes","seasons","rules","help","feedback"].includes(view)) {
-    $("#feedContent").hidden = true; $("#featurePanel").hidden = false; renderFeature(view); return;
+    $("#feedContent").hidden = true; $("#featurePanel").hidden = false; renderFeature(view); $("#featurePanel").insertAdjacentHTML("afterbegin", '<button type="button" class="feature-window-close" id="closeFeatureWindow">← Вернуться на сайт</button>'); return;
   }
   $("#featurePanel").hidden = true; $("#feedContent").hidden = false;
   if (["questions","theories","creative"].includes(view)) { const term={questions:"вопрос",theories:"теория",creative:"творч"}[view];state.search=term;$("#searchInput").value=term; }
@@ -591,6 +591,7 @@ document.addEventListener("submit", async event => {
   }
 });
 document.addEventListener("click",async event=>{
+  if(event.target.closest("#closeFeatureWindow")){setView("feed");return;}
   if(event.target.closest("#openPollCreate")){if(!requireAuth())return;$("#pollCreateForm").hidden=!$("#pollCreateForm").hidden;}
   if(event.target.closest("#refreshPolls"))loadPollCatalog();
   if(event.target.closest("#refreshQuizzes"))loadQuizCatalog();
