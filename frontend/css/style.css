@@ -275,3 +275,39 @@ form textarea{resize:vertical;line-height:1.6}
 #quizPlay .quiz-option input{accent-color:var(--accent)}
 .poll-create-card{margin-bottom:14px}
 @media(max-width:760px){.catalog-item{align-items:flex-start;gap:10px}.catalog-item h3{font-size:15px}.catalog-item .secondary-button{padding:8px}.feature-panel .feature-card{padding:15px}}
+
+
+/* Sharon clicker showcase */
+.clicker-title{margin-bottom:18px}
+.clicker-showcase{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(260px,1fr) minmax(245px,.9fr);gap:14px;align-items:stretch;max-width:1400px;margin:0 auto}
+.clicker-art-panel{position:relative;min-height:520px;overflow:hidden;border:1px solid rgba(174,112,238,.35);border-radius:22px;background:radial-gradient(ellipse at 50% 42%,#65408d 0,#302044 48%,#17131f 100%);display:flex;align-items:flex-end;justify-content:center}
+.clicker-art-panel:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,10,18,.8),transparent 55%),radial-gradient(circle at 20% 20%,#d5a4ff33 0 2px,transparent 3px);background-size:auto,34px 34px}
+.clicker-art-glow{position:absolute;width:80%;height:60%;bottom:8%;border-radius:50%;background:#bd80ff33;filter:blur(38px)}
+.clicker-art-character{position:relative;z-index:1;width:100%;height:92%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;filter:drop-shadow(0 15px 24px #0009)}
+.clicker-art-caption{position:absolute;z-index:2;bottom:15px;left:12px;right:12px;text-align:center;color:#e2caff;font-size:10px;letter-spacing:1.5px}
+.clicker-stage{background:linear-gradient(160deg,#211a31,#191720 70%);border-color:#55406d;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:22px 18px}
+.clicker-balance-label{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#b99bd8}
+.clicker-speech{margin:8px 0 12px;padding:11px 15px;border:1px solid #8060a2;border-radius:13px;background:#322344;color:#f1e4ff;font-size:13px;line-height:1.5}
+.clicker-stage .sharon-button{min-height:250px;background:radial-gradient(circle at 50% 38%,#5a347b,#241a35 72%);border-color:#9263bd}
+.clicker-stage .clicker-character{height:180px;width:100%;max-width:210px}
+.clicker-stage .sharon-button strong{font-size:19px;color:#fff}
+.clicker-stage .sharon-button small{font-size:11px}
+.clicker-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;margin-top:10px}
+.clicker-stats>div{display:grid;grid-template-columns:25px 1fr;align-items:center;text-align:left;padding:9px;background:#ffffff09;border:1px solid #ffffff16;border-radius:10px}
+.clicker-stats span{grid-row:span 2;color:#c58bff;font-size:18px}
+.clicker-stats small{font-size:9px;color:#b9a9c9}
+.clicker-stats b{font-size:12px}
+.clicker-shop{background:#1c1925;border-color:#4c3b60;padding:17px}
+.clicker-shop-heading{display:flex;align-items:center;gap:10px}
+.clicker-shop-heading>span{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#38234d;color:#d8b2ff;font-size:22px}
+.clicker-shop-heading h2{margin:0;font-size:18px}
+.clicker-shop-heading p{margin:4px 0 0;color:var(--muted);font-size:11px}
+.clicker-shop-tabs{display:flex;gap:5px;margin:17px 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.clicker-shop-tabs span{padding:7px 9px;border-radius:18px;background:#ffffff0b;color:var(--muted);font-size:10px}
+.clicker-shop-tabs span.active{background:#9b5be0;color:white}
+.clicker-shop .shop-item{background:#262130;border-color:#554260;padding:10px}
+.clicker-shop .shop-item img,.clicker-shop .shop-placeholder{width:48px;height:48px;flex-basis:48px}
+.clicker-shop .shop-item button{background:#9b5be0;color:white;border:0}
+.clicker-shop-link{display:block;margin-top:14px;text-align:center;color:#c99bff;font-size:12px;font-weight:700}
+@media(max-width:1100px){.clicker-showcase{grid-template-columns:minmax(220px,.8fr) minmax(260px,1fr)}.clicker-art-panel{min-height:420px}.clicker-shop{grid-column:1/-1}}
+@media(max-width:760px){.clicker-showcase{display:flex;flex-direction:column}.clicker-art-panel{min-height:300px;max-height:360px}.clicker-art-character{height:100%;max-height:330px}.clicker-stage .sharon-button{min-height:230px}.clicker-shop{order:3}}
