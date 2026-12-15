@@ -81,7 +81,8 @@
       </div>
       <div class="feed-tools"><span class="feed-context" id="currentSection">Лента сообщества</span><button class="view-toggle" type="button" title="Вид ленты">▤⌄</button></div>
     </div>
-    <div class="content-wrap">
+    <section class="feature-panel" id="featurePanel" hidden></section>
+    <div class="content-wrap" id="feedContent">
       <div class="active-filter" id="activeFilter" hidden></div>
       <div id="feedStatus" class="feed-status">Загружаем публикации...</div>
       <section class="post-feed" id="postFeed" aria-live="polite"></section>
@@ -90,12 +91,6 @@
   </main>
 
   <aside class="right-panel">
-    <section class="right-card pm-card">
-      <div class="right-card-title">ПЕРВОНАЧАЛЬНАЯ МАТЕРИЯ</div>
-      <div class="pm-balance"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div>
-      <button class="clicker-button" id="clickSharon">Нажать на Шерон <span>＋1 PM</span></button>
-      <p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p>
-    </section>
     <section class="right-card">
       <div class="right-card-heading"><h2>Последние посты</h2><button id="refreshFeed" class="text-button">Обновить</button></div>
       <div id="latestPosts" class="latest-posts"><p class="muted-small">Загружаем публикации...</p></div>
