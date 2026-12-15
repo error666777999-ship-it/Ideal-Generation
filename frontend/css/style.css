@@ -248,3 +248,30 @@ form textarea{resize:vertical;line-height:1.6}
 .sharon-button:active .clicker-character{transform:translateY(3px) scale(.98)}
 .sharon-orb{display:none}
 @media(max-width:760px){.clicker-character{height:250px}.sharon-button{min-height:340px}}
+
+/* Poll and quiz catalog UI */
+.catalog-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.catalog-heading h2{margin:0}
+.catalog-item{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid var(--line)}
+.catalog-item>div{min-width:0;flex:1}
+.catalog-item h3{margin:6px 0;font-size:17px}
+.catalog-item p{margin:5px 0;color:var(--muted);line-height:1.5}
+.catalog-item small,.catalog-meta{color:var(--faint);font-size:11px}
+.catalog-meta{letter-spacing:.7px;font-weight:800;color:var(--purple)}
+.catalog-item .secondary-button{flex:0 0 auto}
+#pollCreateForm,#quizCreateForm,#quizQuestionForm{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+#pollCreateForm[hidden],#quizCreateForm[hidden],#quizQuestionForm[hidden],#pollDetail[hidden],#quizPlay[hidden]{display:none}
+#pollInteractive h2{margin:15px 0 6px}
+#pollInteractive>p{color:var(--muted);line-height:1.6}
+.poll-options-list{margin:16px 0}
+.poll-option{cursor:pointer}
+.poll-option input{flex:0 0 auto;position:relative;z-index:2}
+.poll-option span{line-height:1.45}
+#quizPlay{margin-top:18px}
+#quizPlay .quiz-question{padding:17px 0}
+#quizPlay .quiz-question>strong{display:block;margin-bottom:10px}
+#quizPlay .quiz-option{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:9px;margin:7px 0;padding:11px;background:var(--bg);cursor:pointer}
+#quizPlay .quiz-option:has(input:checked){border-color:var(--accent);background:rgba(163,91,234,.1)}
+#quizPlay .quiz-option input{accent-color:var(--accent)}
+.poll-create-card{margin-bottom:14px}
+@media(max-width:760px){.catalog-item{align-items:flex-start;gap:10px}.catalog-item h3{font-size:15px}.catalog-item .secondary-button{padding:8px}.feature-panel .feature-card{padding:15px}}
