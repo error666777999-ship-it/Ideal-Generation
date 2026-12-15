@@ -343,3 +343,38 @@ form textarea{resize:vertical;line-height:1.6}
 @media(max-width:1100px){.clicker-showcase{grid-template-columns:1fr 1fr}.clicker-art-panel{min-height:390px}.clicker-shop{grid-column:1/-1}}
 @media(max-width:760px){.feature-panel:not([hidden]){padding:18px 12px 60px}.clicker-showcase{display:flex;flex-direction:column}.clicker-art-panel{min-height:340px;max-height:390px}.clicker-art-character{height:100%;max-height:360px}.clicker-stage .sharon-button{min-height:230px}.clicker-shop{order:3}}
 @media(prefers-reduced-motion:reduce){.clicker-showcase *{animation:none!important;transition:none!important}}
+
+
+/* Clicker composition inspired by the supplied reference */
+.clicker-showcase{grid-template-columns:minmax(360px,1.2fr) minmax(290px,.82fr) minmax(340px,1fr);gap:16px;align-items:stretch}
+.clicker-art-panel{min-height:650px;border-radius:18px;background:#21182f;align-items:stretch}
+.clicker-art-panel:before{background:linear-gradient(0deg,rgba(12,10,18,.2),transparent 55%),radial-gradient(circle at 20% 20%,#d5a4ff33 0 2px,transparent 3px);background-size:auto,34px 34px}
+.clicker-art-glow{display:none}
+.clicker-art-character{width:100%;height:100%;object-fit:cover;object-position:center center;image-rendering:auto;filter:none}
+.clicker-art-caption{display:none}
+.clicker-speech-bubble{position:absolute;z-index:3;right:3%;top:7%;max-width:38%;padding:15px 18px;background:#171322;border:3px solid #eee5ff;border-radius:18px;color:white;text-align:center;font-size:14px;line-height:1.5;clip-path:polygon(0 0,100% 0,100% 85%,30% 85%,15% 100%,20% 85%,0 85%)}
+.clicker-speech-bubble span{color:#ff72ba}
+.clicker-stage{padding:16px 14px;background:linear-gradient(160deg,#241b35,#191720 70%);border-radius:18px}
+.clicker-stage .pm-balance{margin:4px 0 12px}
+.sharon-health{margin-bottom:12px}
+.sharon-damage-card{position:relative;width:100%;height:165px;margin-bottom:12px;border:1px solid #8760a9;border-radius:16px;background:radial-gradient(ellipse at 50% 65%,#613d6c,#2a1d36 70%);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sharon-damage-card img{height:145px;width:145px;object-fit:contain;filter:saturate(.75) brightness(.9)}
+.sharon-damage-card .damage-numbers{position:absolute;right:15%;top:18%;font-size:20px;line-height:1.6;font-weight:900;color:#ff5d80;transform:rotate(8deg)}
+.sharon-damage-card.is-hurt img{filter:sepia(.35) saturate(1.4) brightness(.8);transform:rotate(-5deg)}
+.clicker-stage .sharon-button{min-height:78px;height:78px;border:2px solid #e4c4ff;border-radius:45px;background:linear-gradient(100deg,#a65af0,#7339bf);box-shadow:0 0 20px #a75cff77;gap:0;display:flex;flex-direction:column;justify-content:center}
+.clicker-stage .sharon-button .click-pointer{font-size:17px;line-height:18px}
+.clicker-stage .sharon-button strong{font-size:24px;line-height:26px}
+.clicker-stage .sharon-button small{font-size:10px}
+.clicker-moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:100%;margin-top:12px;padding:8px 4px;border:1px solid #4d3a61;border-radius:12px;background:#ffffff08}
+.clicker-moods>b{grid-column:1/-1;text-align:left;font-size:10px;color:#d9baff;padding:2px 4px}
+.clicker-moods span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:7px 2px;border:1px solid #70518c;border-radius:9px;background:#2a2038;font-size:18px;color:#f0d8ff}
+.clicker-moods small{font-size:8px;color:#d8c9e7;text-align:center}
+.clicker-daily-goal{margin-top:15px;padding:14px;border:1px solid #4e3b64;border-radius:14px;background:#211a2d;color:#eee}
+.clicker-daily-goal p{font-size:12px;color:#cbb9db;margin:8px 0}
+.daily-progress{height:8px;border-radius:20px;background:#41324e;overflow:hidden}
+.daily-progress i{display:block;width:14%;height:100%;background:#ad67eb;border-radius:20px}
+.clicker-daily-goal small{display:block;text-align:right;margin-top:7px;color:#c7a4ed;font-size:10px}
+.clicker-shop{border-radius:18px}
+.clicker-shop-tabs{flex-wrap:wrap}
+@media(max-width:1200px){.clicker-showcase{grid-template-columns:minmax(260px,1fr) minmax(270px,1fr)}.clicker-art-panel{min-height:520px}.clicker-shop{grid-column:1/-1}}
+@media(max-width:760px){.clicker-showcase{display:flex;flex-direction:column}.clicker-art-panel{min-height:500px;max-height:620px}.clicker-speech-bubble{font-size:11px;max-width:42%;padding:10px}.clicker-moods{grid-template-columns:repeat(5,1fr)}}
