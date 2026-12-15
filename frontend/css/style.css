@@ -316,10 +316,10 @@ form textarea{resize:vertical;line-height:1.6}
 /* Full-screen feature pages */
 .feature-panel:not([hidden]){position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--bg);padding:26px max(18px,calc((100vw - 1120px)/2)) 70px;overscroll-behavior:contain}
 .feature-panel:not([hidden])>.feature-heading{padding-top:8px}
-.feature-panel:not([hidden])>.feature-heading:before{content:"← НАЗАД К САЙТУ";display:inline-block;margin-bottom:18px;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--purple);font-size:11px;font-weight:800;letter-spacing:.5px;cursor:pointer}
+.feature-window-close{position:sticky;top:0;z-index:4;display:block;margin:0 0 18px auto;padding:10px 15px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--purple);font-size:12px;font-weight:800;box-shadow:var(--shadow)}
 .feature-panel:not([hidden]) .feature-card{max-width:1120px;margin:14px auto}
 .feature-panel:not([hidden]) .feature-heading{max-width:1120px}
-.clicker-title:before{content:"← НАЗАД К САЙТУ";display:inline-block;margin-bottom:18px;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--purple);font-size:11px;font-weight:800;letter-spacing:.5px}
+
 .clicker-showcase{grid-template-columns:minmax(190px,.8fr) minmax(280px,1fr) minmax(250px,.9fr)}
 .clicker-art-panel{background:radial-gradient(ellipse at 50% 40%,#75528c,#34243f 60%,#17131f);min-height:530px}
 .clicker-art-character{height:95%;object-fit:contain;image-rendering:pixelated}
