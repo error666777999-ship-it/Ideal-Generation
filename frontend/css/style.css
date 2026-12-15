@@ -442,3 +442,12 @@ form textarea{resize:vertical;line-height:1.6}
 .clicker-shop .shop-item b{white-space:nowrap}
 @media(max-width:1250px){.clicker-showcase{grid-template-columns:minmax(260px,1fr) minmax(280px,1fr)}.clicker-art-panel{min-height:470px}.clicker-shop{grid-column:1/-1}}
 @media(max-width:760px){.clicker-showcase{display:flex;flex-direction:column}.clicker-art-panel{min-height:420px;max-height:520px}.clicker-stage{order:2}.clicker-shop{order:3}.clicker-moods{grid-template-columns:repeat(3,1fr)}}
+
+.clicker-showcase[data-mood="happy"] .clicker-art-character{filter:brightness(1.08) saturate(1.08);transform:translateY(-3px)}
+.clicker-showcase[data-mood="surprised"] .clicker-art-character{filter:brightness(1.12) saturate(1.18)}
+.clicker-showcase[data-mood="tired"] .clicker-art-character{filter:brightness(.82) saturate(.72)}
+.clicker-showcase[data-mood="hurt"] .clicker-art-character{filter:brightness(.78) saturate(.8) sepia(.12)}
+.clicker-showcase[data-mood="scared"] .clicker-art-character{filter:brightness(.84) saturate(.95)}
+.clicker-showcase[data-mood="happy"] .clicker-speech-bubble{border-color:#e4b6ff}
+.clicker-showcase[data-mood="hurt"] .clicker-speech-bubble,.clicker-showcase[data-mood="scared"] .clicker-speech-bubble{border-color:#d77a91;background:#321b2a}
+.clicker-moods button:disabled{opacity:1}
