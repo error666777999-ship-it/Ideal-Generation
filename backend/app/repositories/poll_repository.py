@@ -3,61 +3,6 @@ from psycopg2.extras import RealDictCursor
 from app.db.database import get_connection, release_connection
 
 
-def get_post_author(post_id: int):
-    conn = get_connection()
-
-    try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute(
-                """
-                SELECT id, author_id
-                FROM posts
-                WHERE id = %s
-                """,
-                (post_id,),
-            )
-            return cur.fetchone()
-
-    finally:
-        release_connection(conn)
-
-
-def create_poll(post_id: int, allow_multiple: bool, allow_change: bool, options: list[str]):
-    conn = get_connection()
-
-    try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute(
-                """
-                INSERT INTO polls (post_id, allow_multiple, allow_change)
-                VALUES (%s, %s, %s)
-                RETURNING id, post_id, allow_multiple, allow_change, created_at
-                """,
-                (post_id, allow_multiple, allow_change),
-            )
-
-            poll = cur.fetchone()
-
-            cur.executemany(
-                """
-                INSERT INTO poll_options (poll_id, option_text, position)
-                VALUES (%s, %s, %s)
-                """,
-                [
-                    (poll["id"], option, position)
-                    for position, option in enumerate(options, start=1)
-                ],
-            )
-
-        conn.commit()
-
-        return {
-            "poll": poll,
-            "options": options,
-        }
-
-    finally:
-        release_connection(conn)
 
 
 def get_poll(poll_id: int):
@@ -209,49 +154,74 @@ def get_poll_results(poll_id: int):
     finally:
         release_connection(conn)
 
+
 def create_poll(
-    author_id, title, question,
-    allow_multiple, allow_change, options, expires_at,
+    author_id,
+    title,
+    question,
+    allow_multiple,
+    allow_change,
+    options,
+    expires_at,
 ):
     conn = get_connection()
+
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """
-                insert into polls(
-                    author_id, title, question,
-                    allow_multiple, allow_change, expires_at                
+                INSERT INTO polls (
+                    author_id,
+                    title,
+                    question,
+                    allow_multiple,
+                    allow_change,
+                    expires_at
                 )
-                values (%s,%s,%s,%s,%s,%s)
-                returning *
+                VALUES (%s, %s, %s, %s, %s, %s)
+                RETURNING *
                 """,
                 (
-                    author_id, title, question,
-                    allow_multiple, allow_change, options, expires_at,
-                )
+                    author_id,
+                    title,
+                    question,
+                    allow_multiple,
+                    allow_change,
+                    expires_at,
+                ),
             )
+
             poll = cur.fetchone()
-            cur.execute(
+
+            cur.executemany(
                 """
-                insert into poll_options(
-                    poll_id,option_text, position
+                INSERT INTO poll_options (
+                    poll_id,
+                    option_text,
+                    position
                 )
-                values (%s,%s,%s)
+                VALUES (%s, %s, %s)
                 """,
                 [
                     (poll["id"], option, position)
                     for position, option in enumerate(options, 1)
                 ],
             )
-            
+
         conn.commit()
-        return{
-            "poll":poll,
-            "option":options,
+
+        return {
+            "poll": poll,
+            "options": options,
         }
+
+    except Exception:
+        conn.rollback()
+        raise
+
     finally:
         release_connection(conn)
-        
+
         
 def get_polls(limit, offset):
     conn = get_connection()

@@ -11,20 +11,23 @@ class PollError(Exception):
 def create_poll(data, user):
     title = data.title.strip()
     question = data.question.strip()
+
     options = [
         option.strip()
         for option in data.options
-       ]
+    ]
+
     if not title or not question:
-        raise PollError(422,"Title and question are required")
+        raise PollError(422, "Title and question are required")
+
     if any(not option for option in options):
         raise PollError(422, "Options cannot be empty")
-    normalized = [
-        option.casefold()
-        for option in options
-    ]
-    if len(set(normalized)) !=len(normalized):
-        raise PollError(422,"Duplicate options")
+
+    normalized = [option.casefold() for option in options]
+
+    if len(set(normalized)) != len(normalized):
+        raise PollError(422, "Duplicate options")
+
     return poll_repository.create_poll(
         user["id"],
         title,
