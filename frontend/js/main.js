@@ -183,6 +183,7 @@ async function loadPosts(append = false) {
 
 function renderPosts(posts, append = false) {
   if (!append) postFeed.innerHTML = "";
+  postFeed.className = "post-feed density-" + state.density;
   if (!posts.length && !append) {
     postFeed.innerHTML = '<div class="empty-state"><strong>Пока нет публикаций</strong>Стань первым, кто начнёт разговор в этом мире.</div>';
     return;
@@ -211,7 +212,7 @@ function postCard(post) {
       <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
       <div class="post-content-row">
         <div class="post-copy">
-          <h3 class="post-title">${title}</h3>
+          <h3 class="post-title"><button class="post-open-title" data-open-post="${post.id}">${title}</button></h3>
           <span class="post-category">${escapeHtml(season)}</span>
           ${spoiler ? `<div class="spoiler-box" data-spoiler>⚠ Спойлер — нажми, чтобы показать текст</div><div class="post-body" hidden>${body}</div>` : `<div class="post-body">${body}</div>`}
           ${video}
