@@ -469,7 +469,15 @@ document.querySelectorAll("[data-auth-mode]").forEach(button => button.addEventL
 $("#openAuth").addEventListener("click", () => state.accessToken ? logout() : openModal("authModal"));
 $("#topAuth").addEventListener("click", () => state.accessToken ? logout() : openModal("authModal"));
 $("#openPostModal").addEventListener("click", async () => { if (!requireAuth()) return; await loadTopics(); openModal("postModal"); });
-$("#clickSharon").addEventListener("click", clickSharon);
+document.addEventListener("click", event => {
+  if (event.target.closest("#clickSharon")) clickSharon();
+  const buy=event.target.closest("[data-buy-item]"); if(buy) buyItem(Number(buy.dataset.buyItem));
+  if(event.target.closest("[data-shop-tab=inventory]")) loadInventory();
+  if(event.target.closest("[data-shop-tab=catalog]")) loadShopItems("#shopContent");
+  const open=event.target.closest("[data-open-post]"); if(open) openPost(Number(open.dataset.openPost));
+  const season=event.target.closest("[data-season-tile]");
+  if(season){const name=season.dataset.seasonTile;if(name==="Теории и лор"||name==="Творчество"){state.search=name==="Теории и лор"?"теория":"творч";$("#searchInput").value=state.search;setView("feed");}else{setSeason(name);setView("feed");}}
+});
 $("#loadMore").addEventListener("click", () => { state.offset += state.limit; loadPosts(true); });
 $("#refreshFeed").addEventListener("click", event => { event.preventDefault(); loadPosts(); });
 $("#themeToggle").addEventListener("click", () => { document.body.classList.toggle("light"); localStorage.setItem("ig_theme", document.body.classList.contains("light") ? "light" : "dark"); });
@@ -497,6 +505,36 @@ let searchTimer;
 $("#searchInput").addEventListener("input", event => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => { state.search = event.target.value; loadPosts(); }, 350);
+});
+
+document.addEventListener("submit", async event => {
+  const form=event.target;
+  if(form.id==="pollCreateForm"){
+    event.preventDefault();if(!requireAuth())return;
+    const d=new FormData(form), options=String(d.get("options")).split("\n").map(x=>x.trim()).filter(Boolean);
+    try{const result=await api("/posts/"+Number(d.get("post_id"))+"/poll",{method:"POST",body:JSON.stringify({options,allow_multiple:d.has("multiple"),allow_change:d.has("change")})});$("#pollMessage").textContent=JSON.stringify(result);showToast("Опрос создан");}catch(error){$("#pollMessage").textContent=error.message;}
+  }
+  if(form.id==="pollVoteForm"){
+    event.preventDefault();if(!requireAuth())return;
+    const d=new FormData(form), option_ids=String(d.get("option_ids")).split(",").map(x=>Number(x.trim())).filter(Number.isFinite);
+    try{const result=await api("/polls/"+Number(d.get("poll_id"))+"/vote",{method:"POST",body:JSON.stringify({option_ids})});$("#pollResult").textContent=JSON.stringify(result,null,2);}catch(error){$("#pollResult").textContent=error.message;}
+  }
+  if(form.id==="quizCreateForm"){
+    event.preventDefault();if(!requireAuth())return;const d=new FormData(form);
+    try{const result=await api("/quizzes",{method:"POST",body:JSON.stringify({title:d.get("title"),description:d.get("description")||null})});$("#quizCreated").textContent=JSON.stringify(result,null,2);const id=result.id||result.quiz_id||result.quiz?.id;if(id)$("#quizQuestionForm").elements.quiz_id.value=id;}catch(error){$("#quizCreated").textContent=error.message;}
+  }
+  if(form.id==="quizQuestionForm"){
+    event.preventDefault();if(!requireAuth())return;const d=new FormData(form),options=String(d.get("options")).split("\n").map(x=>x.trim()).filter(Boolean);
+    try{await api("/quizzes/"+Number(d.get("quiz_id"))+"/questions",{method:"POST",body:JSON.stringify({question_text:d.get("question_text"),options,correct_option:Number(d.get("correct_option"))-1})});showToast("Вопрос добавлен");}catch(error){showToast(error.message);}
+  }
+  if(form.id==="quizPlayForm"){
+    event.preventDefault();if(!requireAuth())return;const id=Number(new FormData(form).get("quiz_id"));
+    try{const quiz=await api("/quizzes/"+id);const attempt=await api("/quizzes/"+id+"/start",{method:"POST"});const box=$("#quizPlay");box.innerHTML="<h3>"+escapeHtml(quiz.title||"Викторина")+"</h3>";(quiz.questions||[]).forEach(q=>{box.insertAdjacentHTML("beforeend",'<div class="quiz-question"><strong>'+escapeHtml(q.question_text)+'</strong>'+q.options.map(o=>'<label class="quiz-option"><input type="radio" name="q'+q.id+'" value="'+o.id+'"> '+escapeHtml(o.option_text||o.text||"Вариант")+'</label>').join("")+'</div>');});box.insertAdjacentHTML("beforeend",'<button class="form-submit" id="finishQuiz" data-attempt-id="'+(attempt.id||attempt.attempt_id)+'">Завершить</button>');}catch(error){$("#quizPlay").textContent=error.message;}
+  }
+});
+document.addEventListener("click",async event=>{
+  if(event.target.id==="pollResults"){const id=Number(document.querySelector("#pollVoteForm [name=poll_id]").value);try{const result=await api("/polls/"+id+"/results");$("#pollResult").textContent=JSON.stringify(result,null,2);}catch(error){$("#pollResult").textContent=error.message;}}
+  if(event.target.id==="finishQuiz"){const id=Number(event.target.dataset.attemptId);try{const result=await api("/quiz-attempts/"+id+"/finish",{method:"POST"});$("#quizPlay").insertAdjacentHTML("beforeend",'<pre class="api-result">'+escapeHtml(JSON.stringify(result,null,2))+'</pre>');}catch(error){showToast(error.message);}}
 });
 
 if (localStorage.getItem("ig_theme") === "light") document.body.classList.add("light");
