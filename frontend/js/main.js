@@ -87,7 +87,8 @@ function seasonQuery() {
 
 const COMMUNITY_ITEMS = [
   { id: "ideal-world", name: "Идеальный мир", season: "Идеальный мир", label: "#ИдеальныйМир" },
-  { id: "new-generation", name: "Новое поколение", season: "Новое поколение", label: "#НовоеПоколение" }
+  { id: "new-generation", name: "Новое поколение", season: "Новое поколение", label: "#НовоеПоколение" },
+  { id: "theories", name: "Теории", season: "", label: "#Теории" }
 ];
 
 function saveHiddenCommunities() {
@@ -141,6 +142,7 @@ function hideCommunity(id) {
 async function loadTopics() {
   try {
     state.topics = await api("/topics?limit=100&sort=oldest");
+    renderTopicChips();
     const select = $("#topicSelect");
     select.innerHTML = state.topics.length
       ? state.topics.map(topic => `<option value="${topic.id}">${escapeHtml(topic.season)} — ${escapeHtml(topic.title)}</option>`).join("")
@@ -169,6 +171,7 @@ async function loadPosts(append = false) {
     const posts = await api(`/posts?${params.toString()}`);
     state.posts = append ? [...state.posts, ...posts] : posts;
     renderPosts(posts, append);
+    renderLatestPosts(state.posts);
     feedStatus.textContent = posts.length ? "" : "Здесь пока тихо. Создай первую публикацию!";
     $("#loadMore").hidden = posts.length < state.limit;
   } catch (error) {
@@ -199,23 +202,45 @@ function postCard(post) {
   const comments = Number(post.comments_count || 0);
   return `<article class="post-card" data-post-id="${post.id}">
     <div class="vote-column">
-      <button class="vote-button" data-reaction="1" title="Нравится">▲</button>
+      <button class="vote-button" data-reaction="1" title="Нравится">♧</button>
       <span class="vote-count">${likes - dislikes}</span>
-      <button class="vote-button" data-reaction="-1" title="Не нравится">▼</button>
+      <button class="vote-button" data-reaction="-1" title="Не нравится">♧</button>
     </div>
     <div class="post-main">
-      <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><strong>${escapeHtml(season)}</strong><span>·</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
-      <h3 class="post-title">${title}</h3>
-      ${spoiler ? `<div class="spoiler-box" data-spoiler>⚠ Спойлер — нажми, чтобы показать текст</div><div class="post-body" hidden>${body}</div>` : `<div class="post-body">${body}</div>`}
-      ${image}${video}
-      <div class="post-actions">
-        <button class="post-action comment-action" data-comments>▤ ${comments} комментариев</button>
-        <button class="post-action" data-share>↗ Поделиться</button>
-        <button class="post-action" data-save>▱ Сохранить</button>
+      <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
+      <div class="post-content-row">
+        <div class="post-copy">
+          <h3 class="post-title">${title}</h3>
+          <span class="post-category">${escapeHtml(season)}</span>
+          ${spoiler ? `<div class="spoiler-box" data-spoiler>⚠ Спойлер — нажми, чтобы показать текст</div><div class="post-body" hidden>${body}</div>` : `<div class="post-body">${body}</div>`}
+          ${video}
+          <div class="post-actions">
+            <button class="post-action comment-action" data-comments>▢ ${comments} комментариев</button>
+            <button class="post-action" data-share>↗ Поделиться</button>
+            <button class="post-action" data-save>♧ Сохранить</button>
+          </div>
+        </div>
+        ${image ? `<div class="post-image-wrap">${image}</div>` : ""}
       </div>
       <div class="comments-box"><div class="comments-list">Загрузка комментариев...</div><form class="comment-form"><input name="body" maxlength="2000" placeholder="Написать комментарий..." required><button>Отправить</button></form></div>
     </div>
   </article>`;
+}
+function renderLatestPosts(posts) {
+  const container = $("#latestPosts");
+  if (!container) return;
+  const latest = [...posts].slice(0, 4);
+  container.innerHTML = latest.length ? latest.map(post => `
+    <div class="latest-post">
+      <strong>${escapeHtml(post.title || "Без названия")}</strong>
+      <span>u/${escapeHtml(post.author || post.username || "Участник")} · ${formatDate(post.created_at)}</span>
+    </div>`).join("") : '<p class="muted-small">Пока нет публикаций.</p>';
+}
+function renderTopicChips() {
+  const container = $("#topicChips");
+  if (!container || !state.topics.length) return;
+  const labels = [...new Set(state.topics.map(topic => topic.title).filter(Boolean))].slice(0, 8);
+  container.innerHTML = labels.map(label => `<span class="topic-chip">#${escapeHtml(label.replace(/\\s+/g, ""))}</span>`).join("");
 }
 function formatDate(value) {
   if (!value) return "недавно";
