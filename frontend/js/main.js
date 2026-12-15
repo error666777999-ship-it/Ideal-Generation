@@ -204,9 +204,9 @@ function postCard(post) {
   const comments = Number(post.comments_count || 0);
   return `<article class="post-card" data-post-id="${post.id}">
     <div class="vote-column">
-      <button class="vote-button" data-reaction="1" title="Нравится">♧</button>
-      <span class="vote-count">${likes - dislikes}</span>
-      <button class="vote-button" data-reaction="-1" title="Не нравится">♧</button>
+      <button class="vote-button vote-up" data-reaction="1" title="Нравится" aria-label="Нравится">▲</button>
+      <span class="vote-count" title="Разница лайков и дизлайков">${likes - dislikes}</span>
+      <button class="vote-button vote-down" data-reaction="-1" title="Не нравится" aria-label="Не нравится">▼</button>
     </div>
     <div class="post-main">
       <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
@@ -370,7 +370,7 @@ function setView(view) {
 async function renderFeature(view) {
   const panel=$("#featurePanel");
   if(view==="clicker"){
-    panel.innerHTML='<div class="feature-heading"><span>МИНИ-ИГРА</span><h1>Кликер Шарона</h1><p>Нажимай на Шарона, собирай первоначальную материю и трать PM в магазине.</p></div><div class="clicker-layout"><section class="clicker-stage"><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><button class="sharon-button" id="clickSharon"><span class="sharon-orb">◉</span><strong>Шарон</strong><small>Нажми, чтобы получить +1 PM</small></button><p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p></section><section class="clicker-shop"><h2>Магазин</h2><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div></section></div>';
+    panel.innerHTML='<div class="feature-heading"><span>МИНИ-ИГРА</span><h1>Кликер Шарона</h1><p>Нажимай на Шарона, получай первоначальную материю и покупай предметы в магазине.</p></div><div class="clicker-layout"><section class="clicker-stage"><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><button class="sharon-button" id="clickSharon"><span class="sharon-orb">◉</span><strong>Шарон</strong><small>Нажми, чтобы получить +1 PM</small></button><p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p></section><section class="clicker-shop"><h2>Магазин</h2><p class="muted-small">Покупай аксессуары и предметы за накопленные PM.</p><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div></section></div>';
     await loadPm();await loadShopItems("#clickerShopItems");return;
   }
   if(view==="shop"){
@@ -378,16 +378,26 @@ async function renderFeature(view) {
     await loadShopItems("#shopContent");return;
   }
   if(view==="seasons"){
-    const s=[["Идеальный мир",1,"Мир, с которого началась история.","season-gold"],["Новое поколение",2,"Следующая глава и новые персонажи.","season-orange"],["Теории и лор",3,"Разборы, тайны и версии событий.","season-purple"],["Творчество",4,"Арты, фанфики и работы участников.","season-pink"]];
-    panel.innerHTML='<div class="feature-heading"><span>МИРЫ И ТЕМЫ</span><h1>Сезоны</h1><p>Выбери сезон или направление сообщества.</p></div><div class="season-grid">'+s.map(x=>'<button class="season-tile '+x[3]+'" data-season-tile="'+x[0]+'"><span class="season-rank">'+x[1]+'</span><span class="season-name">'+x[0]+'</span><small>'+x[2]+'</small><b>Открыть →</b></button>').join("")+'</div>';return;
+    const s=[["Идеальный мир",1,"Главный мир и его события.","season-gold"],["Новое поколение",2,"Персонажи и события нового поколения.","season-orange"],["Теории и лор",3,"Тайны, версии и разборы сюжета.","season-purple"],["Фан-арт",4,"Рисунки и визуальные работы участников.","season-pink"],["Обсуждения",5,"Вопросы и разговоры о сезонах.","season-blue"],["Викторины",6,"Проверь, насколько хорошо знаешь лор.","season-green"],["Видео",7,"Ролики, нарезки и любимые моменты.","season-red"],["Фан-творчество",8,"Истории, идеи и творчество сообщества.","season-violet"]];
+    panel.innerHTML='<div class="feature-heading"><span>ОТКРОЙ СВОЙ МИР</span><h1>Сезоны и темы</h1><p>Выбирай направление и смотри публикации сообщества. Карточки работают как фильтры ленты.</p></div><div class="season-grid">'+s.map(x=>'<button class="season-tile '+x[3]+'" data-season-tile="'+x[0]+'"><span class="season-rank">'+x[1]+'</span><span class="season-name">'+x[0]+'</span><small>'+x[2]+'</small><b>Открыть →</b></button>').join("")+'</div>';return;
   }
   if(view==="polls"){
-    panel.innerHTML='<div class="feature-heading"><span>ГОЛОС СООБЩЕСТВА</span><h1>Опросы</h1><p>Опрос прикрепляется к публикации. Создавать опросы могут авторы и администраторы.</p></div><div class="feature-columns"><section class="feature-card"><h2>Создать опрос</h2><form id="pollCreateForm"><label>ID своей публикации<input name="post_id" type="number" min="1" required></label><label>Варианты — по одному на строку<textarea name="options" rows="5" required></textarea></label><label class="inline-check"><input type="checkbox" name="multiple"> Несколько вариантов</label><label class="inline-check"><input type="checkbox" name="change" checked> Разрешить менять голос</label><button class="form-submit">Создать</button><p id="pollMessage" class="form-message"></p></form></section><section class="feature-card"><h2>Голосование и результаты</h2><form id="pollVoteForm"><label>ID опроса<input name="poll_id" type="number" required></label><label>ID вариантов через запятую<input name="option_ids" required placeholder="Например: 1"></label><button class="form-submit">Проголосовать</button></form><button class="secondary-button" id="pollResults">Показать результаты</button><pre class="api-result" id="pollResult"></pre></section></div>';return;
+    panel.innerHTML='<div class="feature-heading"><span>ГОЛОС СООБЩЕСТВА</span><h1>Опросы</h1><p>Создай голосование для своей публикации или открой уже существующий опрос по его номеру.</p></div><div class="feature-columns"><section class="feature-card"><h2>Создать опрос</h2><form id="pollCreateForm"><label>ID твоей публикации<input name="post_id" type="number" min="1" required placeholder="Номер публикации"></label><label>Вопрос и варианты добавь в текст публикации, а здесь укажи варианты ответа — каждый с новой строки<textarea name="options" rows="5" required placeholder="Да\nНет\nПока не знаю"></textarea></label><label class="inline-check"><input type="checkbox" name="multiple"> Разрешить несколько ответов</label><label class="inline-check"><input type="checkbox" name="change" checked> Разрешить менять голос</label><button class="form-submit">Создать опрос</button><p id="pollMessage" class="form-message"></p></form></section><section class="feature-card"><h2>Найти и пройти опрос</h2><form id="pollLookupForm"><label>Номер опроса<input name="poll_id" type="number" min="1" required placeholder="ID опроса"></label><button class="form-submit">Открыть опрос</button></form><div id="pollInteractive" class="poll-interactive"></div><pre class="api-result" id="pollResult"></pre></section></div>';return;
   }
   if(view==="quizzes"){
-    panel.innerHTML='<div class="feature-heading"><span>ПРОВЕРЬ СЕБЯ</span><h1>Викторины</h1><p>Создавай викторины, добавляй вопросы и проходи их по ID.</p></div><div class="feature-columns"><section class="feature-card"><h2>Создать викторину</h2><form id="quizCreateForm"><label>Название<input name="title" minlength="3" maxlength="200" required></label><label>Описание<textarea name="description" rows="3"></textarea></label><button class="form-submit">Создать викторину</button></form><pre id="quizCreated" class="api-result"></pre><form id="quizQuestionForm"><h3>Добавить вопрос</h3><label>ID викторины<input name="quiz_id" type="number" required></label><label>Текст вопроса<input name="question_text" required></label><label>Варианты — по одному на строку<textarea name="options" rows="4" required></textarea></label><label>Номер правильного варианта<input name="correct_option" type="number" min="1" value="1" required></label><button class="form-submit">Добавить вопрос</button></form></section><section class="feature-card"><h2>Пройти викторину</h2><form id="quizPlayForm"><label>ID викторины<input name="quiz_id" type="number" required></label><button class="form-submit">Загрузить</button></form><div id="quizPlay"></div></section></div>';return;
+    panel.innerHTML='<div class="feature-heading"><span>ПРОВЕРЬ СЕБЯ</span><h1>Викторины</h1><p>Создавай собственные тесты по сезонам или проходи викторину сообщества по её номеру.</p></div><div class="feature-columns"><section class="feature-card"><h2>Новая викторина</h2><form id="quizCreateForm"><label>Название<input name="title" minlength="3" maxlength="200" required placeholder="Например, Насколько хорошо ты знаешь Идеальный мир?"></label><label>Описание<textarea name="description" rows="3" placeholder="Кратко расскажи, о чём викторина"></textarea></label><button class="form-submit">Создать викторину</button></form><div id="quizCreated" class="form-message"></div><form id="quizQuestionForm"><h3>Добавить вопрос</h3><label>ID викторины<input name="quiz_id" type="number" required placeholder="Появится после создания"></label><label>Текст вопроса<input name="question_text" required></label><label>Варианты ответов — каждый с новой строки<textarea name="options" rows="4" required></textarea></label><label>Номер правильного варианта<input name="correct_option" type="number" min="1" value="1" required></label><button class="form-submit">Добавить вопрос</button></form></section><section class="feature-card"><h2>Пройти викторину</h2><form id="quizPlayForm"><label>ID викторины<input name="quiz_id" type="number" min="1" required placeholder="Номер викторины"></label><button class="form-submit">Начать</button></form><div id="quizPlay"></div></section></div>';return;
   }
   panel.innerHTML='<div class="feature-heading"><span>СООБЩЕСТВО</span><h1>'+view+'</h1><p>Раздел сообщества.</p></div>';
+}
+async function loadPoll(pollId){
+  const box=$("#pollInteractive");if(!box)return;
+  box.innerHTML='<p class="muted-small">Загружаем опрос...</p>';
+  try{
+    const result=await api("/polls/"+pollId+"/results");
+    const options=result.options||[];
+    box.innerHTML='<div class="poll-card"><div class="poll-card-heading">Опрос №'+pollId+'</div>'+options.map(option=>'<label class="poll-option"><input type="radio" name="pollOption" value="'+option.option_id+'"><span>'+escapeHtml(option.option_text)+'</span><small>'+option.votes_count+' · '+option.percentage+'%</small><i style="width:'+Math.max(0,Math.min(100,Number(option.percentage)||0))+'%"></i></label>').join("")+'<button class="form-submit" id="submitPollVote" data-poll-id="'+pollId+'">Проголосовать</button><p class="muted-small">Участников: '+result.total_voters+'</p></div>';
+    $("#pollResult").textContent="";
+  }catch(error){box.textContent=error.message;}
 }
 async function loadShopItems(selector){
   const box=$(selector);if(!box)return;
@@ -477,7 +487,7 @@ document.addEventListener("click", event => {
   if(event.target.closest("[data-shop-tab=catalog]")) loadShopItems("#shopContent");
   const open=event.target.closest("[data-open-post]"); if(open) openPost(Number(open.dataset.openPost));
   const season=event.target.closest("[data-season-tile]");
-  if(season){const name=season.dataset.seasonTile;if(name==="Теории и лор"||name==="Творчество"){state.search=name==="Теории и лор"?"теория":"творч";$("#searchInput").value=state.search;setView("feed");}else{setSeason(name);setView("feed");}}
+  if(season){const name=season.dataset.seasonTile;const map={"Теории и лор":"теория","Фан-арт":"арт","Обсуждения":"обсуждение","Викторины":"викторина","Видео":"видео","Фан-творчество":"творч"};if(map[name]){state.search=map[name];$("#searchInput").value=state.search;setView("feed");}else{setSeason(name);setView("feed");}}
 });
 $("#loadMore").addEventListener("click", () => { state.offset += state.limit; loadPosts(true); });
 $("#refreshFeed").addEventListener("click", event => { event.preventDefault(); loadPosts(); });
@@ -513,12 +523,15 @@ document.addEventListener("submit", async event => {
   if(form.id==="pollCreateForm"){
     event.preventDefault();if(!requireAuth())return;
     const d=new FormData(form), options=String(d.get("options")).split("\n").map(x=>x.trim()).filter(Boolean);
-    try{const result=await api("/posts/"+Number(d.get("post_id"))+"/poll",{method:"POST",body:JSON.stringify({options,allow_multiple:d.has("multiple"),allow_change:d.has("change")})});$("#pollMessage").textContent=JSON.stringify(result);showToast("Опрос создан");}catch(error){$("#pollMessage").textContent=error.message;}
+    try{const result=await api("/posts/"+Number(d.get("post_id"))+"/poll",{method:"POST",body:JSON.stringify({options,allow_multiple:d.has("multiple"),allow_change:d.has("change")})});const pollId=result.poll?.id||result.id;$("#pollMessage").textContent=pollId?"Опрос №"+pollId+" создан. Сохрани номер, чтобы открыть голосование.":"Опрос создан.";showToast("Опрос создан");if(pollId){document.querySelector("#pollLookupForm [name=poll_id]").value=pollId;await loadPoll(pollId);}}catch(error){$("#pollMessage").textContent=error.message;}
+  }
+  if(form.id==="pollLookupForm"){
+    event.preventDefault();if(!requireAuth())return;const id=Number(new FormData(form).get("poll_id"));await loadPoll(id);
   }
   if(form.id==="pollVoteForm"){
     event.preventDefault();if(!requireAuth())return;
     const d=new FormData(form), option_ids=String(d.get("option_ids")).split(",").map(x=>Number(x.trim())).filter(Number.isFinite);
-    try{const result=await api("/polls/"+Number(d.get("poll_id"))+"/vote",{method:"POST",body:JSON.stringify({option_ids})});$("#pollResult").textContent=JSON.stringify(result,null,2);}catch(error){$("#pollResult").textContent=error.message;}
+    try{const result=await api("/polls/"+Number(d.get("poll_id"))+"/vote",{method:"POST",body:JSON.stringify({option_ids})});showToast("Голос принят");await loadPoll(Number(d.get("poll_id")));}catch(error){$("#pollResult").textContent=error.message;}
   }
   if(form.id==="quizCreateForm"){
     event.preventDefault();if(!requireAuth())return;const d=new FormData(form);
@@ -530,11 +543,12 @@ document.addEventListener("submit", async event => {
   }
   if(form.id==="quizPlayForm"){
     event.preventDefault();if(!requireAuth())return;const id=Number(new FormData(form).get("quiz_id"));
-    try{const quiz=await api("/quizzes/"+id);const attempt=await api("/quizzes/"+id+"/start",{method:"POST"});const box=$("#quizPlay");box.innerHTML="<h3>"+escapeHtml(quiz.title||"Викторина")+"</h3>";(quiz.questions||[]).forEach(q=>{box.insertAdjacentHTML("beforeend",'<div class="quiz-question" data-question-id="'+q.id+'"><strong>'+escapeHtml(q.question_text)+'</strong>'+q.options.map(o=>'<label class="quiz-option"><input type="radio" name="q'+q.id+'" value="'+o.id+'"> '+escapeHtml(o.option_text||o.text||"Вариант")+'</label>').join("")+'</div>');});box.insertAdjacentHTML("beforeend",'<button class="form-submit" id="finishQuiz" data-attempt-id="'+(attempt.id||attempt.attempt_id)+'">Завершить</button>');}catch(error){$("#quizPlay").textContent=error.message;}
+    try{const quiz=await api("/quizzes/"+id);const attempt=await api("/quizzes/"+id+"/start",{method:"POST"});const box=$("#quizPlay");box.innerHTML="<h3>"+escapeHtml(quiz.title||"Викторина")+"</h3>";(quiz.questions||[]).forEach((q,index)=>{box.insertAdjacentHTML("beforeend",'<div class="quiz-question" data-question-id="'+q.id+'"><strong>'+(index+1)+'. '+escapeHtml(q.question_text)+'</strong>'+q.options.map(o=>'<label class="quiz-option"><input type="radio" name="q'+q.id+'" value="'+o.option_id+'"> '+escapeHtml(o.option_text||o.text||"Вариант")+'</label>').join("")+'</div>');});box.insertAdjacentHTML("beforeend",'<button class="form-submit" id="finishQuiz" data-attempt-id="'+(attempt.id||attempt.attempt_id)+'">Завершить</button>');}catch(error){$("#quizPlay").textContent=error.message;}
   }
 });
 document.addEventListener("click",async event=>{
-  if(event.target.id==="pollResults"){const id=Number(document.querySelector("#pollVoteForm [name=poll_id]").value);try{const result=await api("/polls/"+id+"/results");$("#pollResult").textContent=JSON.stringify(result,null,2);}catch(error){$("#pollResult").textContent=error.message;}}
+  if(event.target.id==="pollResults"){const id=Number(document.querySelector("#pollLookupForm [name=poll_id]").value);await loadPoll(id);}
+  if(event.target.id==="submitPollVote"){if(!requireAuth())return;const chosen=$("#pollInteractive input[name=pollOption]:checked");if(!chosen){showToast("Выбери вариант ответа");return;}try{await api("/polls/"+Number(event.target.dataset.pollId)+"/vote",{method:"POST",body:JSON.stringify({option_ids:[Number(chosen.value)]})});showToast("Голос принят");await loadPoll(Number(event.target.dataset.pollId));}catch(error){showToast(error.message);}}
   if(event.target.id==="finishQuiz"){const id=Number(event.target.dataset.attemptId);try{for(const q of $("#quizPlay").querySelectorAll(".quiz-question")){const answer=q.querySelector("input:checked");if(!answer)throw new Error("Ответь на каждый вопрос");await api("/quiz-attempts/"+id+"/answer",{method:"POST",body:JSON.stringify({question_id:Number(q.dataset.questionId),option_id:Number(answer.value)})});}const result=await api("/quiz-attempts/"+id+"/finish",{method:"POST"});$("#quizPlay").insertAdjacentHTML("beforeend",'<pre class="api-result">'+escapeHtml(JSON.stringify(result,null,2))+'</pre>');}catch(error){showToast(error.message);}}
 });
 
