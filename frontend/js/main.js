@@ -11,7 +11,7 @@ const state = {
   posts: [],
   topics: [],
   authMode: "login",
-  currentView: localStorage.getItem("ig_current_view") || "feed",
+  currentView: (location.hash.slice(1) || localStorage.getItem("ig_current_view") || "feed"),
   pmBalance: null,
   hiddenCommunities: JSON.parse(localStorage.getItem("ig_hidden_communities") || "[]"),
   density: localStorage.getItem("ig_density") || "comfortable"
@@ -350,6 +350,7 @@ function setSeason(season) {
 function setView(view) {
   state.currentView = view;
   localStorage.setItem("ig_current_view", view);
+  history.replaceState(null, "", location.pathname + location.search + "#" + view);
   const titles = {feed:"Лента",discover:"Новое",popular:"Популярное",questions:"Обсуждения",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин",clicker:"Кликер Шэрон",seasons:"Сезоны",rules:"Правила сообщества",help:"Помощь",feedback:"Обратная связь"};
   $("#currentSection").textContent = titles[view] || "Лента";
   document.querySelectorAll("[data-view]").forEach(el => el.classList.toggle("active", el.dataset.view === view));
@@ -610,19 +611,25 @@ if (localStorage.getItem("ig_theme") === "light") document.body.classList.add("l
 setUser(state.username);
 renderCommunitySettings();
 loadTopics();
-const savedView = localStorage.getItem("ig_current_view") || "feed";
+const allowedViews = ["feed","discover","popular","questions","theories","creative","clicker","shop","polls","quizzes","seasons","rules","help","feedback"];
+const hashView = location.hash.slice(1);
+const savedView = allowedViews.includes(hashView) ? hashView : (localStorage.getItem("ig_current_view") || "feed");
 if (["clicker","shop","polls","quizzes","seasons","rules","help","feedback"].includes(savedView)) setView(savedView);
 else setView("feed");
 const savedScroll = JSON.parse(sessionStorage.getItem("ig_scroll_state") || "{}");
-window.addEventListener("scroll", () => sessionStorage.setItem("ig_scroll_state", JSON.stringify({windowY:window.scrollY})), {passive:true});
+const featurePanelForScroll = $("#featurePanel");
+if (featurePanelForScroll) featurePanelForScroll.addEventListener("scroll", () => {
+  if (!featurePanelForScroll.hidden) sessionStorage.setItem("ig_scroll_state", JSON.stringify({view:state.currentView,panelY:featurePanelForScroll.scrollTop}));
+}, {passive:true});
+window.addEventListener("scroll", () => sessionStorage.setItem("ig_scroll_state", JSON.stringify({view:state.currentView,windowY:window.scrollY})), {passive:true});
 window.addEventListener("pagehide", () => {
   const panel=$("#featurePanel");
   sessionStorage.setItem("ig_scroll_state", JSON.stringify({windowY:window.scrollY,panelY:panel&&!panel.hidden?panel.scrollTop:0}));
 });
 window.addEventListener("pageshow", () => requestAnimationFrame(() => setTimeout(() => {
   if (["clicker","shop","polls","quizzes","seasons","rules","help","feedback"].includes(savedView)) {
-    const panel=$("#featurePanel"); if(panel) panel.scrollTop=savedScroll.panelY||0;
-  } else window.scrollTo(0,savedScroll.windowY||0);
+    const panel=$("#featurePanel"); if(panel && savedScroll.view === savedView) panel.scrollTop=savedScroll.panelY||0;
+  } else if(savedScroll.view === savedView) window.scrollTo(0,savedScroll.windowY||0);
 },300)), {once:true});
 loadPosts();
 loadPm();
