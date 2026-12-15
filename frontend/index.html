@@ -33,10 +33,21 @@
       <button class="side-link" data-view="discover"><span>⌕</span> Найти сообщества</button>
       <button class="side-link" data-view="saved"><span>▱</span> Сохранённое</button>
 
-      <div class="side-section-label side-label-row">ТВОИ МИРЫ <button id="addWorld" title="Показать миры">+</button></div>
-      <button class="channel-link active" data-season="Идеальный мир"><span class="channel-hash">#</span> идеальный-мир</button>
-      <button class="channel-link" data-season="Новое поколение"><span class="channel-hash">#</span> новое-поколение</button>
-      <button class="channel-link" data-season=""><span class="channel-hash">#</span> все-миры</button>
+      <div class="side-section-label side-label-row">МОИ СООБЩЕСТВА <button id="manageCommunities" title="Управлять сообществами" aria-expanded="false">⚙</button></div>
+      <div id="communityList" class="community-list">
+        <div class="community-row" data-community-row="ideal-world">
+          <button class="channel-link active" data-season="Идеальный мир"><span class="community-thumb thumb-world">ИМ</span><span class="community-name">#ИдеальныйМир</span></button>
+          <button class="hide-community" data-hide-community="ideal-world" title="Скрыть сообщество" aria-label="Скрыть Идеальный мир">×</button>
+        </div>
+        <div class="community-row" data-community-row="new-generation">
+          <button class="channel-link" data-season="Новое поколение"><span class="community-thumb thumb-generation">НП</span><span class="community-name">#НовоеПоколение</span></button>
+          <button class="hide-community" data-hide-community="new-generation" title="Скрыть сообщество" aria-label="Скрыть Новое поколение">×</button>
+        </div>
+      </div>
+      <div class="hidden-communities" id="hiddenCommunities" hidden>
+        <div class="hidden-communities-title">СКРЫТЫЕ СООБЩЕСТВА</div>
+        <div id="hiddenCommunityList"></div>
+      </div>
 
       <div class="side-section-label">ОБЩЕНИЕ</div>
       <button class="side-link" data-view="popular"><span>↗</span> Популярное</button>
@@ -92,9 +103,7 @@
   </main>
 
   <aside class="right-panel">
-    <div class="right-panel-heading"><span>СЕЙЧАС В СООБЩЕСТВЕ</span><button class="plain-icon" title="Обновить">↻</button></div>
-    <section class="right-card online-card"><div class="right-card-title"><span class="status-dot"></span> Участники онлайн</div><div class="online-count"><strong>—</strong><span>данные появятся позже</span></div><div class="muted-small">Подключение списка участников пока не реализовано в API.</div></section>
-    <section class="right-card worlds-card"><div class="right-card-title">ТВОИ ВСЕЛЕННЫЕ</div><button class="mini-world" data-season="Идеальный мир"><span class="mini-world-icon green">▦</span><span><strong>Идеальный мир</strong><small>Обсуждения и теории</small></span><b>↗</b></button><button class="mini-world" data-season="Новое поколение"><span class="mini-world-icon purple">▧</span><span><strong>Новое поколение</strong><small>Новые истории</small></span><b>↗</b></button></section>
+    <div class="right-panel-heading"><span>БЫСТРЫЕ ДЕЙСТВИЯ</span></div>
     <section class="right-card pm-card"><div class="right-card-title">ПЕРВОНАЧАЛЬНАЯ МАТЕРИЯ</div><div class="pm-balance"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><button class="clicker-button" id="clickSharon">Нажать на Шерон <span>＋1 PM</span></button><p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p></section>
     <section class="right-card quick-links"><div class="right-card-title">БЫСТРЫЕ ССЫЛКИ</div><a href="/docs" target="_blank" rel="noreferrer">Документация API <span>↗</span></a><a href="#feed" id="refreshFeed">Обновить ленту <span>↻</span></a></section>
     <footer class="right-footer">НЕОФИЦИАЛЬНОЕ ФАН-СООБЩЕСТВО<br>СОЗДАНО ФАНАТАМИ ДЛЯ ФАНАТОВ ✦</footer>
@@ -106,7 +115,7 @@
     <button class="modal-close" data-close="authModal">×</button>
     <div class="modal-kicker">РАДЫ ТЕБЯ ВИДЕТЬ</div><h2 id="authTitle">Войти в сообщество</h2>
     <div class="modal-tabs"><button class="modal-tab active" data-auth-mode="login">Вход</button><button class="modal-tab" data-auth-mode="register">Регистрация</button></div>
-    <form id="authForm"><label>Имя пользователя<input name="username" minlength="8" maxlength="15" required autocomplete="username" placeholder="Например, Diyar"></label><label>Пароль<input name="password" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><button class="form-submit" type="submit" id="authSubmit">Войти</button><p class="form-message" id="authMessage"></p></form>
+    <form id="authForm"><label>Имя пользователя<input name="username" minlength="3" maxlength="15" required autocomplete="username" placeholder="От 3 до 15 символов"></label><label>Пароль<input name="password" type="password" minlength="8" required autocomplete="current-password" placeholder="Не менее 8 символов"></label><button class="form-submit" type="submit" id="authSubmit">Войти</button><p class="form-message" id="authMessage"></p></form>
   </section>
 </div>
 

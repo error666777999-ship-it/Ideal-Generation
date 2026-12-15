@@ -10,3 +10,23 @@ html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-f
 .modal-backdrop{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:18px}.modal-backdrop[hidden]{display:none}.modal{width:min(430px,100%);max-height:90vh;overflow:auto;position:relative;background:var(--side);border:1px solid var(--line);border-radius:9px;padding:27px;box-shadow:var(--shadow)}.modal-wide{width:min(650px,100%)}.modal-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:var(--faint);font-size:25px}.modal-kicker{color:var(--accent)}.modal h2{font-size:22px;margin:9px 0 20px}.modal-tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:17px}.modal-tab{border:0;background:transparent;color:var(--faint);padding:10px 16px;font-size:11px}.modal-tab.active{color:var(--accent);border-bottom:2px solid var(--accent)}form label{display:flex;flex-direction:column;gap:7px;margin:12px 0;color:var(--muted);font-size:11px;font-weight:600}form input:not([type=checkbox]),form textarea,form select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:5px;padding:11px;outline:0;font-size:12px}form input:focus,form textarea:focus,form select:focus{border-color:var(--accent)}form textarea{resize:vertical;line-height:1.6}.form-submit{width:100%;border:0;background:var(--accent);color:#20251d;font-weight:800;border-radius:5px;padding:12px;margin-top:10px;font-size:11px}.form-message{font-size:11px;color:var(--red);line-height:1.5}.form-message.success{color:var(--accent)}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.checkbox-label{flex-direction:row;align-items:center}.checkbox-label input{accent-color:var(--accent)}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:11px 17px;border-radius:5px;font-size:11px;z-index:30;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:1200px){.app-shell{grid-template-columns:62px 220px minmax(400px,1fr)}.right-panel{display:none}.content-wrap{max-width:850px}}
 @media(max-width:760px){.app-shell{grid-template-columns:54px minmax(0,1fr)}.community-sidebar{display:none}.server-rail{grid-column:1;grid-row:1}.main-panel{grid-column:2;grid-row:1}.topbar{padding:0 13px}.breadcrumbs{font-size:11px}.search-box input{width:100px}.content-wrap{padding:15px 12px 40px}.welcome-banner{padding:20px;min-height:185px}.welcome-banner h2{font-size:22px}.banner-pixel-art{width:35%;opacity:.65}.feed-toolbar{align-items:flex-start;flex-direction:column}.post-card{grid-template-columns:35px minmax(0,1fr);padding:12px;gap:8px}.post-title{font-size:14px}.form-row{grid-template-columns:1fr}.login-button{padding:8px}.server-rail{padding-top:10px}.server-logo,.server-icon,.server-add{width:38px;height:38px}.top-icon{display:none}}
+
+/* Управление списком сообществ */
+.community-list{display:flex;flex-direction:column;gap:3px}
+.community-row{display:flex;align-items:center;gap:3px;min-width:0}
+.community-row[hidden]{display:none}
+.community-row .channel-link{flex:1;min-width:0;margin:0;padding:7px 8px;gap:9px}
+.community-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.community-thumb{width:27px;height:27px;flex:0 0 27px;border-radius:7px;display:grid;place-items:center;font-size:9px;font-weight:800;color:#fff}
+.thumb-world{background:linear-gradient(145deg,#667e9e,#353b62)}
+.thumb-generation{background:linear-gradient(145deg,#7861a0,#342e55)}
+.hide-community{width:25px;height:27px;flex:0 0 25px;border:0;border-radius:5px;background:transparent;color:var(--faint);font-size:18px;opacity:0;transition:opacity .15s,background .15s}
+.community-row:hover .hide-community,.community-row:focus-within .hide-community{opacity:1}
+.hide-community:hover{background:rgba(237,119,119,.14);color:var(--red)}
+.hidden-communities{margin:7px 4px 2px;padding:9px;background:var(--card);border:1px solid var(--line);border-radius:7px}
+.hidden-communities[hidden]{display:none}
+.hidden-communities-title{font:9px 'Roboto Mono',monospace;color:var(--faint);letter-spacing:.7px;margin-bottom:6px}
+.restore-community{display:block;width:100%;text-align:left;border:0;border-radius:4px;padding:7px;background:transparent;color:var(--muted);font-size:11px}
+.restore-community:hover{background:var(--card2);color:var(--text)}
+#manageCommunities{font-size:15px;border-radius:5px;padding:3px 6px}
+#manageCommunities:hover,#manageCommunities[aria-expanded="true"]{background:var(--card2);color:var(--accent)}
