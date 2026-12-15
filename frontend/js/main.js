@@ -6,7 +6,7 @@ const state = {
   season: "",
   sort: "newest",
   offset: 0,
-  limit: 10,
+  limit: 20,
   search: "",
   posts: [],
   topics: [],
@@ -352,22 +352,59 @@ function setSeason(season) {
 }
 function setView(view) {
   state.currentView = view;
-  const titles = {feed:"Лента",discover:"Найти сообщества",saved:"Сохранённое",popular:"Популярное",questions:"Вопросы",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин"};
+  const titles = {feed:"Лента",discover:"Новое",popular:"Популярное",questions:"Обсуждения",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин",clicker:"Кликер Шарона",seasons:"Сезоны",rules:"Правила сообщества",help:"Помощь",feedback:"Обратная связь"};
   $("#currentSection").textContent = titles[view] || "Лента";
   document.querySelectorAll("[data-view]").forEach(el => el.classList.toggle("active", el.dataset.view === view));
-  if (["questions","theories","creative"].includes(view)) {
-    const term = {questions:"вопрос",theories:"теория",creative:"творч"}[view];
-    state.search = term; $("#searchInput").value = term;
-  } else if (view === "popular") {
-    state.sort = "popular";
-    document.querySelectorAll("[data-sort]").forEach(el => el.classList.toggle("active", el.dataset.sort === "popular"));
-  } else if (view === "feed") {
-    state.search = ""; $("#searchInput").value = "";
-  } else if (["polls","quizzes","shop","saved","discover"].includes(view)) {
-    postFeed.innerHTML = `<div class="empty-state"><strong>${titles[view]}</strong>${view === "polls" ? "Опросы создаются внутри публикаций. Здесь скоро появится отдельная подборка." : view === "quizzes" ? "Викторины уже доступны через API. Интерфейс прохождения добавим следующим этапом." : view === "shop" ? "Магазин доступен через API. Подключим витрину товаров и инвентарь следующим этапом." : "Этот раздел пока готовится."}</div>`;
-    feedStatus.textContent = ""; return;
+  if (["clicker","shop","polls","quizzes","seasons","rules","help","feedback"].includes(view)) {
+    $("#feedContent").hidden = true; $("#featurePanel").hidden = false; renderFeature(view); return;
   }
+  $("#featurePanel").hidden = true; $("#feedContent").hidden = false;
+  if (["questions","theories","creative"].includes(view)) { const term={questions:"вопрос",theories:"теория",creative:"творч"}[view];state.search=term;$("#searchInput").value=term; }
+  else if(view==="popular"){state.sort="popular";}
+  else if(view==="feed"||view==="discover"){state.search="";$("#searchInput").value="";}
   loadPosts();
+}
+async function renderFeature(view) {
+  const panel=$("#featurePanel");
+  if(view==="clicker"){
+    panel.innerHTML='<div class="feature-heading"><span>МИНИ-ИГРА</span><h1>Кликер Шарона</h1><p>Нажимай на Шарона, собирай первоначальную материю и трать PM в магазине.</p></div><div class="clicker-layout"><section class="clicker-stage"><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><button class="sharon-button" id="clickSharon"><span class="sharon-orb">◉</span><strong>Шарон</strong><small>Нажми, чтобы получить +1 PM</small></button><p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p></section><section class="clicker-shop"><h2>Магазин</h2><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div></section></div>';
+    await loadPm();await loadShopItems("#clickerShopItems");return;
+  }
+  if(view==="shop"){
+    panel.innerHTML='<div class="feature-heading"><span>ЗА PM</span><h1>Магазин</h1><p>Покупай предметы и аксессуары за первоначальную материю.</p></div><div class="shop-toolbar"><button class="feature-tab active" data-shop-tab="catalog">Каталог</button><button class="feature-tab" data-shop-tab="inventory">Мой инвентарь</button></div><div id="shopContent" class="shop-grid">Загрузка...</div>';
+    await loadShopItems("#shopContent");return;
+  }
+  if(view==="seasons"){
+    const s=[["Идеальный мир",1,"Мир, с которого началась история.","season-gold"],["Новое поколение",2,"Следующая глава и новые персонажи.","season-orange"],["Теории и лор",3,"Разборы, тайны и версии событий.","season-purple"],["Творчество",4,"Арты, фанфики и работы участников.","season-pink"]];
+    panel.innerHTML='<div class="feature-heading"><span>МИРЫ И ТЕМЫ</span><h1>Сезоны</h1><p>Выбери сезон или направление сообщества.</p></div><div class="season-grid">'+s.map(x=>'<button class="season-tile '+x[3]+'" data-season-tile="'+x[0]+'"><span class="season-rank">'+x[1]+'</span><span class="season-name">'+x[0]+'</span><small>'+x[2]+'</small><b>Открыть →</b></button>').join("")+'</div>';return;
+  }
+  if(view==="polls"){
+    panel.innerHTML='<div class="feature-heading"><span>ГОЛОС СООБЩЕСТВА</span><h1>Опросы</h1><p>Опрос прикрепляется к публикации. Создавать опросы могут авторы и администраторы.</p></div><div class="feature-columns"><section class="feature-card"><h2>Создать опрос</h2><form id="pollCreateForm"><label>ID своей публикации<input name="post_id" type="number" min="1" required></label><label>Варианты — по одному на строку<textarea name="options" rows="5" required></textarea></label><label class="inline-check"><input type="checkbox" name="multiple"> Несколько вариантов</label><label class="inline-check"><input type="checkbox" name="change" checked> Разрешить менять голос</label><button class="form-submit">Создать</button><p id="pollMessage" class="form-message"></p></form></section><section class="feature-card"><h2>Голосование и результаты</h2><form id="pollVoteForm"><label>ID опроса<input name="poll_id" type="number" required></label><label>ID вариантов через запятую<input name="option_ids" required placeholder="Например: 1"></label><button class="form-submit">Проголосовать</button></form><button class="secondary-button" id="pollResults">Показать результаты</button><pre class="api-result" id="pollResult"></pre></section></div>';return;
+  }
+  if(view==="quizzes"){
+    panel.innerHTML='<div class="feature-heading"><span>ПРОВЕРЬ СЕБЯ</span><h1>Викторины</h1><p>Создавай викторины, добавляй вопросы и проходи их по ID.</p></div><div class="feature-columns"><section class="feature-card"><h2>Создать викторину</h2><form id="quizCreateForm"><label>Название<input name="title" minlength="3" maxlength="200" required></label><label>Описание<textarea name="description" rows="3"></textarea></label><button class="form-submit">Создать викторину</button></form><pre id="quizCreated" class="api-result"></pre><form id="quizQuestionForm"><h3>Добавить вопрос</h3><label>ID викторины<input name="quiz_id" type="number" required></label><label>Текст вопроса<input name="question_text" required></label><label>Варианты — по одному на строку<textarea name="options" rows="4" required></textarea></label><label>Номер правильного варианта<input name="correct_option" type="number" min="1" value="1" required></label><button class="form-submit">Добавить вопрос</button></form></section><section class="feature-card"><h2>Пройти викторину</h2><form id="quizPlayForm"><label>ID викторины<input name="quiz_id" type="number" required></label><button class="form-submit">Загрузить</button></form><div id="quizPlay"></div></section></div>';return;
+  }
+  panel.innerHTML='<div class="feature-heading"><span>СООБЩЕСТВО</span><h1>'+view+'</h1><p>Раздел сообщества.</p></div>';
+}
+async function loadShopItems(selector){
+  const box=$(selector);if(!box)return;
+  try{const data=await api("/shop/items");const items=data.items||[];box.innerHTML=items.length?items.map(item=>'<article class="shop-item">'+(item.image_url?'<img src="'+escapeHtml(item.image_url)+'" alt="">':'<div class="shop-placeholder">✦</div>')+'<div><strong>'+escapeHtml(item.name)+'</strong><p>'+escapeHtml(item.description||"")+'</p><b>◆ '+item.price+' PM</b></div><button data-buy-item="'+item.id+'">Купить</button></article>').join(""):'<p class="muted-small">Товаров пока нет.</p>';}catch(error){box.textContent=error.message;}
+}
+async function loadInventory(){
+  const box=$("#shopContent");if(!box)return;
+  try{const data=await api("/shop/inventory");box.innerHTML=(data.items||[]).map(item=>'<article class="shop-item"><div class="shop-placeholder">✓</div><div><strong>'+escapeHtml(item.name)+'</strong><p>В инвентаре</p></div></article>').join("")||'<p>Инвентарь пуст.</p>';}catch(error){box.textContent=error.message;}
+}
+async function buyItem(id){
+  if(!requireAuth())return;
+  try{const result=await api("/shop/items/"+id+"/purchase",{method:"POST"});showToast(result.message||"Покупка успешна");await loadPm();}catch(error){showToast(error.message);}
+}
+async function openPost(postId){
+  try{
+    const post=await api("/posts/"+postId);$("#feedContent").hidden=true;$("#featurePanel").hidden=false;
+    $("#featurePanel").innerHTML='<button class="back-button" id="backToFeed">← Назад к ленте</button><article class="single-post">'+(post.image_url?'<img class="single-post-image" src="'+escapeHtml(post.image_url)+'" alt="">':'')+'<div class="single-post-body"><div class="post-topline">u/'+escapeHtml(post.author||post.username||"Участник")+' · '+formatDate(post.created_at)+'</div><h1>'+escapeHtml(post.title)+'</h1><p>'+escapeHtml(post.body||"")+'</p><div class="single-post-comments"><h2>Обсуждение</h2><div id="singleComments"></div><form id="singleCommentForm"><input name="body" required placeholder="Написать комментарий..."><button>Отправить</button></form></div></div></article>';
+    const box={querySelector:()=>$("#singleComments")};await loadComments(postId,box);$("#backToFeed").onclick=()=>setView("feed");
+    $("#singleCommentForm").onsubmit=async e=>{e.preventDefault();if(!requireAuth())return;try{await api("/posts/"+postId+"/comments",{method:"POST",body:JSON.stringify({body:e.target.elements.body.value})});e.target.reset();await loadComments(postId,box);}catch(err){showToast(err.message);}};
+  }catch(error){showToast(error.message);}
 }
 
 postFeed.addEventListener("click", async event => {
