@@ -1,10 +1,16 @@
 from pydantic import BaseModel, Field
+from datetime import datetime
 
 
 class PollCreate(BaseModel):
+    title:str = Field(min_length=3, max_length=200)
+    question: str = Field(min_length=5, max_length=1000)
+    options: list[str] = Field(min_length=2, max_length=10)   
+    
     allow_multiple: bool = False
     allow_change: bool = True
-    options: list[str] = Field(min_length=2, max_length=10)
+    expires: datetime|None=None
+
 
 
 class VoteCreate(BaseModel):

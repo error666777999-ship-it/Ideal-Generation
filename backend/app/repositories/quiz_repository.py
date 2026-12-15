@@ -289,3 +289,35 @@ def finish_attempt(attempt_id, user_id):
         return result
     finally:
         release_connection(conn)
+        
+def get_quizzes(limit, offset):
+    conn = get_connection()
+
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                SELECT
+                    q.id,
+                    q.title,
+                    q.description,
+                    q.created_at,
+                    u.username AS author,
+                    COUNT(DISTINCT qq.id) AS questions_count,
+                    COUNT(DISTINCT qa.id) AS attempts_count
+                FROM quizzes q
+                JOIN users u ON u.id = q.author_id
+                LEFT JOIN quiz_questions qq ON qq.quiz_id = q.id
+                LEFT JOIN quiz_attempts qa ON qa.quiz_id = q.id
+                WHERE q.is_hidden = FALSE
+                GROUP BY q.id, u.username
+                ORDER BY q.created_at DESC
+                LIMIT %s OFFSET %s
+                """,
+                (limit, offset),
+            )
+
+            return cur.fetchall()
+
+    finally:
+        release_connection(conn)

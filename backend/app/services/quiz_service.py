@@ -108,3 +108,9 @@ def finish_attempt(attempt_id, user):
         raise QuizError(status, detail)
 
     return result
+
+def get_quizzes(limit, offset):
+    if not 1 <= limit <= 100 or offset < 0:
+        raise QuizError(422, "Invalid pagination")
+
+    return quiz_repository.get_quizzes(limit, offset)

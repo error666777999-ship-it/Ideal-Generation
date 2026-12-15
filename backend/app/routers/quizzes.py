@@ -86,3 +86,13 @@ def finish_quiz(
         return quiz_service.finish_attempt(attempt_id, current_user)
     except QuizError as error:
         handle_error(error)
+        
+@router.get("/quizzes")
+def get_quizzes(
+    limit: int = 20,
+    offset: int = 0,
+):
+    try:
+        return quiz_service.get_quizzes(limit, offset)
+    except QuizError as error:
+        handle_error(error)

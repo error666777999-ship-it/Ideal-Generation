@@ -1,4 +1,3 @@
-
 from app.repositories import poll_repository
 
 
@@ -9,35 +8,39 @@ class PollError(Exception):
         super().__init__(detail)
 
 
-def create_poll(post_id: int, data, user):
-    if user["role"] not in ("author", "admin"):
-        raise PollError(403, "Only author can create polls")
-
-    options = [option.strip() for option in data.options]
-
+def create_poll(data, user):
+    title = data.title.strip()
+    question = data.question.strip()
+    options = [
+        option.strip()
+        for option in data.options
+       ]
+    if not title or not question:
+        raise PollError(422,"Title and question are required")
     if any(not option for option in options):
-        raise PollError(422, "Poll options cannot be empty")
-
-    normalized_options = [option.casefold() for option in options]
-
-    if len(set(normalized_options)) != len(normalized_options):
-        raise PollError(422, "Poll options cannot be duplicated")
-
-    post = poll_repository.get_post_author(post_id)
-
-    if post is None:
-        raise PollError(404, "Post not found")
-
-    if user["role"] != "admin" and post["author_id"] != user["id"]:
-        raise PollError(403, "You can only add a poll to your own post")
-
+        raise PollError(422, "Options cannot be empty")
+    normalized = [
+        option.casefold()
+        for option in options
+    ]
+    if len(set(normalized)) !=len(normalized):
+        raise PollError(422,"Duplicate options")
     return poll_repository.create_poll(
-        post_id,
+        user["id"],
+        title,
+        question,
         data.allow_multiple,
         data.allow_change,
         options,
+        data.expires_at,
     )
 
+def get_polls(limit,offset):
+    if not 1 <=limit <= 100 or offset <0:
+        raise PollError(422,"Invalid pagination")
+    return poll_repository.get_polls(limit,offset)
+    
+    
 
 def vote_poll(poll_id: int, data, user):
     option_ids = data.option_ids

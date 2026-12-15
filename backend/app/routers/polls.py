@@ -16,18 +16,17 @@ def handle_poll_error(error: PollError):
     )
 
 
-@router.post("/posts/{post_id}/poll", status_code=201)
-def create_poll(
-    post_id: int,
-    data: PollCreate,
-    user: dict = Depends(get_current_user),
-):
+@router.get("/polls")
+def get_polls(limit:int = 20, offset:int = 0):
     try:
-        return poll_service.create_poll(
-            post_id,
-            data,
-            user,
-        )
+        return poll_service.get_polls(limit,offset)
+    except PollError as error:
+        handle_poll_error(error)
+
+@router.post("/polls",status_code=201)
+def create_poll(data:PollCreate,user:dict = Depends(get_current_user)):
+    try:
+        return poll_service.create_poll(data,user)
     except PollError as error:
         handle_poll_error(error)
 

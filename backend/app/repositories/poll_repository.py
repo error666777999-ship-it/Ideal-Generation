@@ -208,3 +208,82 @@ def get_poll_results(poll_id: int):
 
     finally:
         release_connection(conn)
+
+def create_poll(
+    author_id, title, question,
+    allow_multiple, allow_change, options, expires_at,
+):
+    conn = get_connection()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                insert into polls(
+                    author_id, title, question,
+                    allow_multiple, allow_change, expires_at                
+                )
+                values (%s,%s,%s,%s,%s,%s)
+                returning *
+                """,
+                (
+                    author_id, title, question,
+                    allow_multiple, allow_change, options, expires_at,
+                )
+            )
+            poll = cur.fetchone()
+            cur.execute(
+                """
+                insert into poll_options(
+                    poll_id,option_text, position
+                )
+                values (%s,%s,%s)
+                """,
+                [
+                    (poll["id"], option, position)
+                    for position, option in enumerate(options, 1)
+                ],
+            )
+            
+        conn.commit()
+        return{
+            "poll":poll,
+            "option":options,
+        }
+    finally:
+        release_connection(conn)
+        
+        
+def get_polls(limit, offset):
+    conn = get_connection()
+
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+                """
+                SELECT
+                    p.id,
+                    p.title,
+                    p.question,
+                    p.allow_multiple,
+                    p.allow_change,
+                    p.is_active,
+                    p.expires_at,
+                    p.created_at,
+                    u.username AS author,
+                    COUNT(DISTINCT po.id) AS options_count,
+                    COUNT(DISTINCT pv.user_id) AS voters_count
+                FROM polls p
+                JOIN users u ON u.id = p.author_id
+                LEFT JOIN poll_options po ON po.poll_id = p.id
+                LEFT JOIN poll_votes pv ON pv.poll_id = p.id
+                GROUP BY p.id, u.username
+                ORDER BY p.created_at DESC
+                LIMIT %s OFFSET %s
+                """,
+                (limit, offset),
+            )
+
+            return cur.fetchall()
+
+    finally:
+        release_connection(conn)
