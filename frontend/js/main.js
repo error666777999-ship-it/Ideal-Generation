@@ -538,6 +538,7 @@ document.addEventListener("click",async event=>{
   if(event.target.id==="finishQuiz"){const id=Number(event.target.dataset.attemptId);try{const result=await api("/quiz-attempts/"+id+"/finish",{method:"POST"});$("#quizPlay").insertAdjacentHTML("beforeend",'<pre class="api-result">'+escapeHtml(JSON.stringify(result,null,2))+'</pre>');}catch(error){showToast(error.message);}}
 });
 
+document.querySelector(".view-toggle")?.addEventListener("click", () => { state.density=state.density==="compact"?"comfortable":"compact"; localStorage.setItem("ig_density",state.density); loadPosts(); showToast(state.density==="compact"?"Компактная лента":"Крупные публикации"); });
 if (localStorage.getItem("ig_theme") === "light") document.body.classList.add("light");
 setUser(state.username);
 renderCommunitySettings();
