@@ -204,9 +204,9 @@ function postCard(post) {
   const comments = Number(post.comments_count || 0);
   return `<article class="post-card" data-post-id="${post.id}">
     <div class="vote-column">
-      <button class="vote-button vote-up" data-reaction="1" title="Нравится" aria-label="Нравится">▲</button>
-      <span class="vote-count" title="Разница лайков и дизлайков">${likes - dislikes}</span>
-      <button class="vote-button vote-down" data-reaction="-1" title="Не нравится" aria-label="Не нравится">▼</button>
+      <button class="vote-button vote-up" data-reaction="1" title="Нравится" aria-label="Нравится">▲ <span>${likes}</span></button>
+      <span class="vote-count" title="Суммарный рейтинг">${likes - dislikes}</span>
+      <button class="vote-button vote-down" data-reaction="-1" title="Не нравится" aria-label="Не нравится">▼ <span>${dislikes}</span></button>
     </div>
     <div class="post-main">
       <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
