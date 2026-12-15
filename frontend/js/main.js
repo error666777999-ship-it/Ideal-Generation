@@ -276,18 +276,12 @@ async function loadPm() {
   if (!state.accessToken) { balance.textContent = "—"; message.textContent = "Войди в аккаунт, чтобы копить PM."; return; }
   message.textContent = "Нажимай на Шерон — баланс вернётся от API.";
 }
-async function clickSharon() {
-  if (!requireAuth()) return;
-  const button = $("#clickSharon");
-  button.disabled = true;
-  try {
-    const result = await api("/clicker/click", { method: "POST" });
-    if (result.pm_balance !== undefined) $("#pmBalance").textContent = result.pm_balance;
-    $("#clickerMessage").textContent = result.message || "Получена первоначальная материя!";
-    showToast("+1 PM");
-  } catch (error) { showToast(error.message); }
-  finally { button.disabled = false; }
-}
+let sharonHp=100,sharonLastClick=0,sharonBurst=0,sharonHealTimer=null;
+function updateSharonHealth(){const bar=$("#sharonHpBar"),label=$("#sharonHpText"),stage=document.querySelector(".clicker-showcase");if(bar)bar.style.width=sharonHp+"%";if(label)label.textContent=sharonHp+" / 100";if(stage)stage.classList.toggle("sharon-critical",sharonHp<=25);}
+function setSharonMood(mood,message){const stage=document.querySelector(".clicker-showcase"),box=$("#sharonMood");if(stage){stage.dataset.mood=mood;stage.classList.remove("sharon-hit");if(mood==="hurt"||mood==="critical"){void stage.offsetWidth;stage.classList.add("sharon-hit");}}if(box&&message)box.textContent=message;}
+function hurtSharon(){const now=Date.now();sharonBurst=now-sharonLastClick<700?sharonBurst+1:1;sharonLastClick=now;sharonHp=Math.max(0,sharonHp-(sharonBurst>=4?8:4));updateSharonHealth();if(sharonHp===0){setSharonMood("critical","Шэрон совсем устала… Дай ей восстановиться.");if(!sharonHealTimer)sharonHealTimer=setInterval(()=>{sharonHp=Math.min(100,sharonHp+3);updateSharonHealth();if(sharonHp===100){clearInterval(sharonHealTimer);sharonHealTimer=null;sharonBurst=0;setSharonMood("calm","Шэрон снова в порядке. Спасибо, что подождал!");}},800);}else if(sharonHp<=25)setSharonMood("critical","Шэрон ранена и просит передышку…");else if(sharonBurst>=4)setSharonMood("hurt","Ай! Не так быстро! Шэрон получает урон от кликов.");else if(sharonBurst>=2)setSharonMood("surprised","Ой! Шэрон испугалась от такой скорости.");else setSharonMood("happy","Шэрон почувствовала удар. Ей нужна небольшая передышка.");}
+function startSharonIdle(){if(window.sharonIdleTimer)clearInterval(window.sharonIdleTimer);window.sharonIdleTimer=setInterval(()=>{if(!document.querySelector(".clicker-showcase")||Date.now()-sharonLastClick<4000||sharonHp<=25)return;const moods=[["calm","Шэрон тихонько оглядывается…"],["happy","Шэрон улыбается тебе."],["focused","Шэрон задумалась и поправила рукава."]];const mood=moods[Math.floor(Math.random()*moods.length)];setSharonMood(mood[0],mood[1]);},5000);}
+async function clickSharon(){if(!requireAuth())return;const button=$("#clickSharon");hurtSharon();button.classList.add("is-clicked");setTimeout(()=>button.classList.remove("is-clicked"),180);button.disabled=true;try{const result=await api("/clicker/click",{method:"POST"});if(result.pm_balance!==undefined)$("#pmBalance").textContent=result.pm_balance;$("#clickerMessage").textContent=result.message||"Получена первоначальная материя!";showToast("+1 PM");}catch(error){showToast(error.message);}finally{button.disabled=false;}}
 
 async function submitAuth(event) {
   event.preventDefault();
@@ -355,7 +349,7 @@ function setSeason(season) {
 }
 function setView(view) {
   state.currentView = view;
-  const titles = {feed:"Лента",discover:"Новое",popular:"Популярное",questions:"Обсуждения",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин",clicker:"Кликер Шарона",seasons:"Сезоны",rules:"Правила сообщества",help:"Помощь",feedback:"Обратная связь"};
+  const titles = {feed:"Лента",discover:"Новое",popular:"Популярное",questions:"Обсуждения",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин",clicker:"Кликер Шэрона",seasons:"Сезоны",rules:"Правила сообщества",help:"Помощь",feedback:"Обратная связь"};
   $("#currentSection").textContent = titles[view] || "Лента";
   document.querySelectorAll("[data-view]").forEach(el => el.classList.toggle("active", el.dataset.view === view));
   if (["clicker","shop","polls","quizzes","seasons","rules","help","feedback"].includes(view)) {
@@ -370,8 +364,8 @@ function setView(view) {
 async function renderFeature(view) {
   const panel=$("#featurePanel");
   if(view==="clicker"){
-    panel.innerHTML='<div class="feature-heading clicker-title"><span>МИНИ-ИГРА</span><h1>Кликер Шарона</h1><p>Кликай, собирай первоначальную материю и открывай улучшения.</p></div><div class="clicker-showcase"><div class="clicker-art-panel"><div class="clicker-art-glow"></div><img src="assets/clicker-character.svg" alt="Шарон" class="clicker-art-character"><span class="clicker-art-caption">ШАРОН · ИДЕАЛЬНОЕ ПОКОЛЕНИЕ</span></div><section class="clicker-stage"><div class="clicker-balance-label">ТВОЙ БАЛАНС</div><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><div class="clicker-speech">Нажми на Шарон и получай первоначальную материю! ✦</div><button class="sharon-button" id="clickSharon"><img class="clicker-character" src="assets/clicker-character.svg" alt=""><strong>КЛИК!</strong><small>+1 PM за нажатие</small></button><p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p><div class="clicker-stats"><div><span>✦</span><small>ЗА КЛИК</small><b>+1 PM</b></div><div><span>◈</span><small>ВАЛЮТА</small><b>Материя</b></div></div></section><section class="clicker-shop"><div class="clicker-shop-heading"><span>✧</span><div><h2>Магазин</h2><p>Улучши свои возможности</p></div></div><div class="clicker-shop-tabs"><span class="active">Бустеры</span><span>Аксессуары</span><span>Скины</span></div><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div><a class="clicker-shop-link" href="#" data-view="shop">Открыть весь магазин →</a></section></div>';
-    await loadPm();await loadShopItems("#clickerShopItems");return;
+    panel.innerHTML='<div class="feature-heading clicker-title"><span>МИНИ-ИГРА</span><h1>Кликер Шэрон</h1><p>Помоги Шэрон добывать первоначальную материю, но следи за её состоянием.</p></div><div class="clicker-showcase"><div class="clicker-art-panel"><div class="clicker-art-glow"></div><img src="assets/clicker-character.svg" alt="Шэрон" class="clicker-art-character"><span class="clicker-art-caption">ШЭРОН · ПОСЛЕДНЯЯ РЕАЛЬНОСТЬ</span></div><section class="clicker-stage"><div class="clicker-balance-label">ТВОЙ БАЛАНС</div><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><div class="clicker-speech" id="sharonMood">Шэрон немного стесняется, но рада тебя видеть. ✦</div><div class="sharon-health"><div class="sharon-health-top"><span>СОСТОЯНИЕ ШЭРОН</span><b id="sharonHpText">100 / 100</b></div><div class="sharon-health-track"><i id="sharonHpBar"></i></div></div><button class="sharon-button" id="clickSharon"><img class="clicker-character" src="assets/clicker-character.svg" alt="Шэрон"><strong>КЛИК!</strong><small>+1 PM · Шэрон получает урон</small></button><p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p><div class="clicker-stats"><div><span>✦</span><small>ЗА КЛИК</small><b>+1 PM</b></div><div><span>◈</span><small>ВАЛЮТА</small><b>Материя</b></div></div></section><section class="clicker-shop"><div class="clicker-shop-heading"><span>✧</span><div><h2>Магазин</h2><p>Улучши свои возможности</p></div></div><div class="clicker-shop-tabs"><span class="active">Бустеры</span><span>Аксессуары</span><span>Скины</span></div><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div><a class="clicker-shop-link" href="#" data-view="shop">Открыть весь магазин →</a></section></div>';
+    await loadPm();await loadShopItems("#clickerShopItems");updateSharonHealth();startSharonIdle();return;
   }
   if(view==="shop"){
     panel.innerHTML='<div class="feature-heading"><span>ЗА PM</span><h1>Магазин</h1><p>Покупай предметы и аксессуары за первоначальную материю.</p></div><div class="shop-toolbar"><button class="feature-tab active" data-shop-tab="catalog">Каталог</button><button class="feature-tab" data-shop-tab="inventory">Мой инвентарь</button></div><div id="shopContent" class="shop-grid">Загрузка...</div>';
