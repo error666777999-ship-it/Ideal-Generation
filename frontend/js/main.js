@@ -270,19 +270,92 @@ async function loadComments(postId, box) {
   } catch (error) { list.textContent = `Не удалось загрузить комментарии: ${error.message}`; }
 }
 
-async function loadPm() {
-  const balance=$("#pmBalance"), message=$("#clickerMessage");
-  if (!balance || !message) return;
-  if (!state.accessToken) { balance.textContent = "—"; message.textContent = "Войди в аккаунт, чтобы копить PM."; return; }
-  message.textContent = "Нажимай на Шерон — баланс вернётся от API.";
+function sharonStorageKey(){return "ig_sharon_state_"+(state.username||"guest");}
+function saveSharonState(){
+  localStorage.setItem(sharonStorageKey(),JSON.stringify({hp:sharonHp,mood:sharonMood,clicks:sharonClicks}));
 }
-let sharonHp=100,sharonLastClick=0,sharonBurst=0,sharonHealTimer=null;
-function updateSharonHealth(){const bar=$("#sharonHpBar"),label=$("#sharonHpText"),stage=document.querySelector(".clicker-showcase");if(bar)bar.style.width=sharonHp+"%";if(label)label.textContent=sharonHp+" / 100";if(stage)stage.classList.toggle("sharon-critical",sharonHp<=25);const card=document.querySelector(".sharon-damage-card");if(card)card.classList.toggle("is-hurt",sharonHp<70);}
-function setSharonMood(mood,message){const stage=document.querySelector(".clicker-showcase"),box=$("#sharonMood");if(stage){stage.dataset.mood=mood;stage.classList.remove("sharon-hit");if(mood==="hurt"||mood==="critical"){void stage.offsetWidth;stage.classList.add("sharon-hit");}}if(box&&message)box.textContent=message;}
-function hurtSharon(){const now=Date.now();sharonBurst=now-sharonLastClick<700?sharonBurst+1:1;sharonLastClick=now;sharonHp=Math.max(0,sharonHp-(sharonBurst>=4?8:4));updateSharonHealth();if(sharonHp===0){setSharonMood("critical","Шэрон совсем устала… Дай ей восстановиться.");if(!sharonHealTimer)sharonHealTimer=setInterval(()=>{sharonHp=Math.min(100,sharonHp+3);updateSharonHealth();if(sharonHp===100){clearInterval(sharonHealTimer);sharonHealTimer=null;sharonBurst=0;setSharonMood("calm","Шэрон снова в порядке. Спасибо, что подождал!");}},800);}else if(sharonHp<=25)setSharonMood("critical","Шэрон ранена и просит передышку…");else if(sharonBurst>=4)setSharonMood("hurt","Ай! Не так быстро! Шэрон получает урон от кликов.");else if(sharonBurst>=2)setSharonMood("surprised","Ой! Шэрон испугалась от такой скорости.");else setSharonMood("happy","Шэрон почувствовала удар. Ей нужна небольшая передышка.");}
-function startSharonIdle(){if(window.sharonIdleTimer)clearInterval(window.sharonIdleTimer);window.sharonIdleTimer=setInterval(()=>{if(!document.querySelector(".clicker-showcase")||Date.now()-sharonLastClick<4000||sharonHp<=25)return;const moods=[["calm","Шэрон тихонько оглядывается…"],["happy","Шэрон улыбается тебе."],["focused","Шэрон задумалась и поправила рукава."]];const mood=moods[Math.floor(Math.random()*moods.length)];setSharonMood(mood[0],mood[1]);},5000);}
-async function clickSharon(){if(!requireAuth())return;const button=$("#clickSharon");hurtSharon();button.classList.add("is-clicked");setTimeout(()=>button.classList.remove("is-clicked"),180);button.disabled=true;try{const result=await api("/clicker/click",{method:"POST"});if(result.pm_balance!==undefined)$("#pmBalance").textContent=result.pm_balance;$("#clickerMessage").textContent=result.message||"Получена первоначальная материя!";showToast("+1 PM");}catch(error){showToast(error.message);}finally{button.disabled=false;}}
-
+function loadSharonState(){
+  try{const saved=JSON.parse(localStorage.getItem(sharonStorageKey())||"{}");sharonHp=Math.max(0,Math.min(100,Number(saved.hp??100)));sharonMood=saved.mood||"calm";sharonClicks=Math.max(0,Number(saved.clicks||0));}catch{sharonHp=100;sharonMood="calm";sharonClicks=0;}
+}
+async function loadPm(){
+  const balance=$("#pmBalance"),message=$("#clickerMessage");
+  if(!balance)return;
+  if(!state.accessToken){balance.textContent="—";if(message)message.textContent="Войди в аккаунт, чтобы копить ПМ.";return;}
+  const cached=localStorage.getItem("ig_pm_balance_"+(state.username||""));
+  balance.textContent=cached===null?"—":Number(cached).toLocaleString("ru-RU");
+  if(message)message.textContent=cached===null?"Баланс обновится после первого клика.":"Баланс сохранён. Первоначальная материя — твоя валюта.";
+}
+let sharonHp=100,sharonLastClick=0,sharonBurst=0,sharonHealTimer=null,sharonMood="calm",sharonClicks=0,sharonMoodTimer=null;
+const SHARON_MOODS={
+  calm:{label:"Спокойная",message:"Шэрон спокойно отдыхает на полянке."},
+  happy:{label:"Радостная",message:"Шэрон рада тебя видеть!"},
+  surprised:{label:"Удивлённая",message:"Ого! Шэрон удивилась твоей скорости."},
+  tired:{label:"Уставшая",message:"Шэрон устала. Дай ей немного передохнуть."},
+  hurt:{label:"Обиженная",message:"Шэрон обиделась. Пожалуйста, будь аккуратнее."},
+  scared:{label:"Испуганная",message:"Шэрон испугалась. Ей нужна передышка."}
+};
+function facePortraitSvg(){
+ return '<svg class="sharon-face-svg" id="sharonFacePortrait" data-mood="calm" viewBox="0 0 220 190" role="img" aria-label="Выражение лица Шэрон"><path d="M35 98Q15 18 105 12Q203 7 190 105L184 155 42 155Z" fill="#c99b73"/><path d="M48 80Q49 25 111 24Q174 20 178 84L168 139Q151 174 111 174Q66 169 51 135Z" fill="#f4c6a9"/><path d="M32 93Q16 25 81 9L108 6 96 71 69 104 50 138 34 125Z" fill="#f0c99e"/><path d="M95 9Q157 -2 188 55L181 104 160 82 148 43 124 88 105 53 82 98 68 58Z" fill="#e5b98e"/><path d="M63 88Q82 72 99 88" class="face-brow"/><path d="M125 88Q145 72 162 89" class="face-brow"/><ellipse cx="82" cy="105" rx="15" ry="19" class="face-eye"/><ellipse cx="145" cy="105" rx="15" ry="19" class="face-eye"/><ellipse cx="84" cy="108" rx="7" ry="13" fill="#3d865e"/><ellipse cx="147" cy="108" rx="7" ry="13" fill="#3d865e"/><circle cx="87" cy="101" r="4" fill="white"/><circle cx="150" cy="101" r="4" fill="white"/><path d="M111 108l-7 22 12 1" fill="none" stroke="#c58d7d" stroke-width="3" stroke-linecap="round"/><path d="M91 145Q111 158 132 144" class="face-mouth"/><ellipse cx="63" cy="132" rx="13" ry="6" fill="#e99591" opacity=".35"/><ellipse cx="160" cy="132" rx="13" ry="6" fill="#e99591" opacity=".35"/></svg>';
+}
+function updateSharonHealth(){
+ const bar=$("#sharonHpBar"),label=$("#sharonHpText"),stage=document.querySelector(".clicker-showcase");
+ if(bar)bar.style.width=sharonHp+"%";
+ if(label)label.textContent=sharonHp+" / 100";
+ if(stage)stage.classList.toggle("sharon-critical",sharonHp<=20);
+ const mood=SHARON_MOODS[sharonMood]||SHARON_MOODS.calm;
+ const hpMood=$("#sharonMoodLabel");if(hpMood)hpMood.textContent=mood.label;
+ const face=$("#sharonFacePortrait");if(face)face.dataset.mood=sharonMood;
+ const moodText=$("#sharonMood");if(moodText)moodText.textContent=mood.message;
+ document.querySelectorAll("[data-sharon-mood]").forEach(el=>el.classList.toggle("active",el.dataset.sharonMood===sharonMood));
+}
+function setSharonMood(mood,message,temporary=false){
+ sharonMood=SHARON_MOODS[mood]?mood:"calm";
+ const stage=document.querySelector(".clicker-showcase");
+ if(stage){stage.dataset.mood=sharonMood;stage.classList.remove("sharon-hit");if(mood==="hurt"||mood==="scared"){void stage.offsetWidth;stage.classList.add("sharon-hit");}}
+ const bubble=$("#sharonSpeech");if(bubble&&message)bubble.textContent=message;
+ updateSharonHealth();saveSharonState();
+ if(sharonMoodTimer)clearTimeout(sharonMoodTimer);
+ if(temporary)sharonMoodTimer=setTimeout(()=>refreshSharonMood(),1900);
+}
+function refreshSharonMood(){
+ const now=Date.now();
+ if(sharonHp<=15)setSharonMood("scared",SHARON_MOODS.scared.message);
+ else if(sharonHp<=35)setSharonMood("hurt",SHARON_MOODS.hurt.message);
+ else if(sharonHp<=60)setSharonMood("tired",SHARON_MOODS.tired.message);
+ else if(now-sharonLastClick<1800)setSharonMood("happy",SHARON_MOODS.happy.message);
+ else setSharonMood("calm",SHARON_MOODS.calm.message);
+}
+function hurtSharon(){
+ if(sharonHp<=0)return false;
+ const now=Date.now();sharonBurst=now-sharonLastClick<900?sharonBurst+1:1;sharonLastClick=now;
+ sharonHp=Math.max(0,sharonHp-1);sharonClicks+=1;updateSharonHealth();saveSharonState();
+ if(sharonHp<=15)setSharonMood("scared",SHARON_MOODS.scared.message);
+ else if(sharonHp<=35)setSharonMood("hurt",SHARON_MOODS.hurt.message);
+ else if(sharonHp<=60)setSharonMood("tired",SHARON_MOODS.tired.message);
+ else if(sharonBurst>=3)setSharonMood("surprised",SHARON_MOODS.surprised.message,true);
+ else setSharonMood("happy",SHARON_MOODS.happy.message,true);
+ const damage=$("#sharonDamageFloat");if(damage){damage.textContent="−1";damage.classList.remove("show");void damage.offsetWidth;damage.classList.add("show");}
+ const art=document.querySelector(".clicker-art-panel");if(art){art.classList.remove("is-hit");void art.offsetWidth;art.classList.add("is-hit");}
+ return true;
+}
+function startSharonIdle(){
+ if(window.sharonIdleTimer)clearInterval(window.sharonIdleTimer);
+ window.sharonIdleTimer=setInterval(()=>{if(!document.querySelector(".clicker-showcase"))return;if(Date.now()-sharonLastClick>7000)refreshSharonMood();},1200);
+}
+async function clickSharon(){
+ if(!requireAuth())return;
+ if(sharonHp<=0){showToast("Шэрон нужно восстановиться. Подожди немного.");return;}
+ const button=$("#clickSharon");if(!button||button.disabled)return;
+ hurtSharon();button.classList.add("is-clicked");setTimeout(()=>button.classList.remove("is-clicked"),180);
+ button.disabled=true;
+ try{
+  const result=await api("/clicker/click",{method:"POST"});
+  if(result.pm_balance!==undefined){$("#pmBalance").textContent=Number(result.pm_balance).toLocaleString("ru-RU");localStorage.setItem("ig_pm_balance_"+(state.username||""),String(result.pm_balance));}
+  $("#clickerMessage").textContent="Получена первоначальная материя. Шэрон получила 1 урон.";
+  showToast("+1 ПМ");
+ }catch(error){sharonHp=Math.min(100,sharonHp+1);sharonClicks=Math.max(0,sharonClicks-1);saveSharonState();updateSharonHealth();showToast(error.message);}
+ finally{button.disabled=false;if(sharonHp<=0){button.disabled=true;if(!sharonHealTimer)sharonHealTimer=setInterval(()=>{sharonHp=Math.min(100,sharonHp+1);updateSharonHealth();saveSharonState();if(sharonHp===100){clearInterval(sharonHealTimer);sharonHealTimer=null;button.disabled=false;refreshSharonMood();}},1000);}}
+}
 async function submitAuth(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
@@ -366,11 +439,12 @@ function setView(view) {
 async function renderFeature(view) {
   const panel=$("#featurePanel");
   if(view==="clicker"){
-    panel.innerHTML='<div class="feature-heading clicker-title"><span>МИНИ-ИГРА</span><h1>Кликер Шэрон</h1><p>Помоги Шэрон добывать первоначальную материю, но следи за её состоянием.</p></div><div class="clicker-showcase"><div class="clicker-art-panel"><div class="clicker-art-glow"></div><img src="assets/clicker-character.svg?v=20261216" alt="Шэрон из Последней Реальности" class="clicker-art-character"><div class="clicker-speech-bubble">Хм?.. Ты снова здесь?<br>Давай ещё немного ПМ... <span>♡</span></div></div><section class="clicker-stage"><div class="clicker-balance-label">ТВОЙ БАЛАНС</div><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><div class="sharon-health"><div class="sharon-health-top"><span>СОСТОЯНИЕ ШЭРОН</span><b id="sharonHpText">100 / 100</b></div><div class="sharon-health-track"><i id="sharonHpBar"></i></div></div><div class="sharon-damage-card"><img src="assets/clicker-character.svg?v=20261216" alt=""><div class="damage-numbers">-1<br>-1<br>-1</div></div><button class="sharon-button" id="clickSharon"><span class="click-pointer">✦</span><strong>Клик!</strong><small>+1 PM · Наносит 1 урон</small></button><div class="clicker-stats"><div><span>✦</span><small>ЗА КЛИК</small><b>+1 PM</b></div><div><span>ϟ</span><small>АВТОДОБЫЧА</small><b>0 PM/сек</b></div></div><div class="clicker-moods"><b>♡ Настроение<br>Шэрон</b><span>☺<small>Спокойная</small></span><span>✧<small>Радостная</small></span><span>！<small>Удивлённая</small></span><span>☾<small>Усталая</small></span><span>♡<small>Раненая</small></span></div><p class="muted-small" id="clickerMessage"></p></section><section class="clicker-shop"><div class="clicker-shop-heading"><span>✧</span><div><h2>Магазин</h2><p>Улучши свои возможности</p></div></div><div class="clicker-shop-tabs"><span class="active">Бустеры</span><span>Аксессуары</span><span>Скины</span><span>Особые</span></div><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div><div class="clicker-daily-goal"><b>✥　Ежедневная цель</b><p>Добудь 1 000 PM</p><div class="daily-progress"><i></i></div><small>Награда: +100 PM</small></div><a class="clicker-shop-link" href="#" data-view="shop">Открыть весь магазин →</a></section></div>';
-    await loadPm();await loadShopItems("#clickerShopItems");updateSharonHealth();startSharonIdle();return;
+    loadSharonState();
+    panel.innerHTML='<div class="feature-heading clicker-title"><span>МИНИ-ИГРА</span><h1>Кликер Шэрон</h1><p>Помоги Шэрон добывать первоначальную материю, но следи за её состоянием.</p></div><div class="clicker-showcase" data-mood="calm"><div class="clicker-art-panel"><img src="assets/clicker-character.svg?v=20261217" alt="Шэрон из Последней Реальности" class="clicker-art-character"><div class="clicker-speech-bubble" id="sharonSpeech">Шэрон рада тебя видеть! <span>♡</span></div></div><section class="clicker-stage"><div class="clicker-balance-label">ТВОЙ БАЛАНС</div><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>ПМ</small></div><div class="sharon-health"><div class="sharon-health-top"><span>СОСТОЯНИЕ ШЭРОН</span><b id="sharonHpText">100 / 100</b></div><div class="sharon-health-track"><i id="sharonHpBar"></i></div></div><div class="sharon-face-card"><div class="sharon-face-heading"><span>СЕЙЧАС ШЭРОН</span><b id="sharonMoodLabel">Спокойная</b></div><div class="sharon-face-portrait">'+facePortraitSvg()+'</div><p id="sharonMood">Шэрон спокойно отдыхает на полянке.</p><span id="sharonDamageFloat" class="sharon-damage-float">−1</span></div><button class="sharon-button" id="clickSharon"><span class="click-pointer">✦</span><strong>Клик!</strong><small>+1 ПМ · −1 здоровье</small></button><div class="clicker-stats"><div><span>✦</span><small>ЗА КЛИК</small><b>+1 ПМ</b></div><div><span>♡</span><small>ЗДОРОВЬЕ</small><b>−1 / клик</b></div></div><div class="clicker-moods"><b>НАСТРОЕНИЕ ШЭРОН</b><button type="button" data-sharon-mood="calm">☺<small>Спокойная</small></button><button type="button" data-sharon-mood="happy">♡<small>Радостная</small></button><button type="button" data-sharon-mood="surprised">！<small>Удивлённая</small></button><button type="button" data-sharon-mood="tired">☾<small>Уставшая</small></button><button type="button" data-sharon-mood="hurt">♡<small>Обиженная</small></button><button type="button" data-sharon-mood="scared">!</span><small>Испуганная</small></button></div><p class="muted-small" id="clickerMessage"></p></section><section class="clicker-shop"><div class="clicker-shop-heading"><span>✧</span><div><h2>Магазин</h2><p>Улучши свои возможности</p></div></div><div class="clicker-shop-tabs"><span class="active">Бустеры</span><span>Аксессуары</span><span>Скины</span><span>Особые</span></div><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div><div class="clicker-daily-goal"><b>✥　Ежедневная цель</b><p>Добудь 1 000 ПМ</p><div class="daily-progress"><i></i></div><small>Награда: +100 ПМ</small></div><a class="clicker-shop-link" href="#" data-view="shop">Открыть весь магазин →</a></section></div>';
+    await loadPm();await loadShopItems("#clickerShopItems");updateSharonHealth();refreshSharonMood();startSharonIdle();return;
   }
   if(view==="shop"){
-    panel.innerHTML='<div class="feature-heading"><span>ЗА PM</span><h1>Магазин</h1><p>Покупай предметы и аксессуары за первоначальную материю.</p></div><div class="shop-toolbar"><button class="feature-tab active" data-shop-tab="catalog">Каталог</button><button class="feature-tab" data-shop-tab="inventory">Мой инвентарь</button></div><div id="shopContent" class="shop-grid">Загрузка...</div>';
+    panel.innerHTML='<div class="feature-heading"><span>ЗА ПМ</span><h1>Магазин</h1><p>Покупай предметы и аксессуары за первоначальную материю.</p></div><div class="shop-toolbar"><button class="feature-tab active" data-shop-tab="catalog">Каталог</button><button class="feature-tab" data-shop-tab="inventory">Мой инвентарь</button></div><div id="shopContent" class="shop-grid">Загрузка...</div>';
     await loadShopItems("#shopContent");return;
   }
   if(view==="seasons"){
@@ -453,7 +527,7 @@ async function startQuiz(id) {
 }
 async function loadShopItems(selector){
   const box=$(selector);if(!box)return;
-  try{const data=await api("/shop/items");const items=data.items||[];box.innerHTML=items.length?items.map(item=>'<article class="shop-item">'+(item.image_url?'<img src="'+escapeHtml(item.image_url)+'" alt="">':'<div class="shop-placeholder">✦</div>')+'<div><strong>'+escapeHtml(item.name)+'</strong><p>'+escapeHtml(item.description||"")+'</p><b>◆ '+item.price+' PM</b></div><button data-buy-item="'+item.id+'">Купить</button></article>').join(""):'<p class="muted-small">Товаров пока нет.</p>';}catch(error){box.textContent=error.message;}
+  try{const data=await api("/shop/items");const items=data.items||[];box.innerHTML=items.length?items.map(item=>'<article class="shop-item">'+(item.image_url?'<img src="'+escapeHtml(item.image_url)+'" alt="">':'<div class="shop-placeholder">✦</div>')+'<div><strong>'+escapeHtml(item.name)+'</strong><p>'+escapeHtml(item.description||"")+'</p><b>◆ '+item.price+' ПМ</b></div><button data-buy-item="'+item.id+'">Купить</button></article>').join(""):'<p class="muted-small">Товаров пока нет.</p>';}catch(error){box.textContent=error.message;}
 }
 async function loadInventory(){
   const box=$("#shopContent");if(!box)return;
