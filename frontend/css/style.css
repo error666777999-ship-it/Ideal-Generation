@@ -141,3 +141,12 @@ form textarea{resize:vertical;line-height:1.6}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:1250px){.app-shell{grid-template-columns:260px minmax(420px,1fr)}.right-panel{display:none}.topbar{grid-template-columns:220px minmax(180px,1fr) auto;gap:15px}.community-sidebar{grid-column:1}.main-panel{grid-column:2}}
 @media(max-width:760px){.app-shell{display:flex;flex-direction:column}.topbar{position:sticky;top:0;display:flex;gap:10px;padding:0 12px;height:62px}.brand{font-size:29px;width:56px;padding-right:10px}.search-box{height:40px;padding:0 11px}.search-box input{font-size:12px}.topbar-actions{gap:4px}.create-post-button{padding:9px 11px;font-size:0}.create-post-button span{font-size:20px;margin:0}.login-button{padding:9px 12px;font-size:11px}.top-icon{display:none}.community-sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.sidebar-scroll{padding:7px 10px}.nav-main{display:flex;overflow-x:auto;gap:5px;border:0;padding:0}.side-link{height:37px;width:auto;white-space:nowrap;padding:0 11px;font-size:12px;gap:7px}.side-link>span{font-size:16px;width:auto}.side-section-label,.community-list,.hidden-communities,.sidebar-user{display:none}.main-panel{border-right:0}.feed-toolbar{position:static;height:58px;padding:0 12px}.feed-tabs{gap:15px}.feed-tab{font-size:13px}.feed-tools{display:none}.content-wrap{padding:12px 10px 40px}.post-card{grid-template-columns:38px minmax(0,1fr);padding:12px;gap:8px;border-radius:12px}.vote-button{font-size:21px}.vote-count{font-size:13px}.post-title{font-size:15px}.post-actions{gap:3px}.post-action{font-size:10px;padding:6px}.form-row{grid-template-columns:1fr}.right-panel{display:none}}
+
+/* Карточки публикаций: текст и медиа рядом, как в выбранном макете */
+.post-content-row{display:flex;align-items:stretch;gap:16px;min-width:0}
+.post-copy{flex:1;min-width:0}
+.post-category{display:inline-block;margin:0 0 9px;padding:5px 12px;border-radius:18px;background:rgba(163,91,234,.22);color:var(--purple);font-size:11px;font-weight:700}
+.post-copy .post-body{margin-top:3px}
+.post-image-wrap{width:min(34%,230px);flex:0 0 min(34%,230px);display:flex;align-items:center}
+.post-image-wrap .post-media{width:100%;height:145px;max-height:180px;object-fit:cover;margin:0;border-radius:12px}
+@media(max-width:760px){.post-content-row{display:block}.post-image-wrap{width:100%;margin-top:10px}.post-image-wrap .post-media{height:auto;max-height:240px}}
