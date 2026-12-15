@@ -3,37 +3,45 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Идеальное поколение — сообщество для обсуждения миров, теорий и творчества.">
-  <title>Идеальное поколение — сообщество</title>
+  <meta name="description" content="Идеальное поколение — фан-сообщество для обсуждения сезонов, теорий и творчества.">
+  <title>Идеальное поколение</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/main.js" defer></script>
 </head>
 <body>
 <div class="app-shell">
-  <aside class="server-rail">
-    <a class="server-logo selected" href="#" title="Идеальное поколение">ИП</a>
-    <div class="rail-divider"></div>
-    <button class="server-icon world-one" data-season="Идеальный мир" title="Идеальный мир">ИМ</button>
-    <button class="server-icon world-two" data-season="Новое поколение" title="Новое поколение">НП</button>
-    <button class="server-add" title="Другие миры">+</button>
-    <div class="rail-bottom">✦</div>
-  </aside>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Идеальное поколение">ИП</a>
+    <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Поиск по сообществу..."></label>
+    <div class="topbar-actions">
+      <button class="create-post-button" id="openPostModal"><span>＋</span> Создать</button>
+      <button class="top-icon" id="themeToggle" title="Сменить тему" aria-label="Сменить тему">☼</button>
+      <button class="login-button" id="topAuth">Войти</button>
+    </div>
+  </header>
 
   <aside class="community-sidebar">
-    <div class="community-title">
-      <div><span class="small-label">СООБЩЕСТВО</span><h1>Идеальное поколение</h1></div>
-      <button class="plain-icon" id="sidebarMenu" aria-label="Меню сообщества">⌄</button>
-    </div>
-    <div class="sidebar-scroll">
-      <div class="side-section-label">НАВИГАЦИЯ</div>
-      <button class="side-link active" data-view="feed"><span>⌂</span> Лента <kbd>⌘ 1</kbd></button>
-      <button class="side-link" data-view="discover"><span>⌕</span> Найти сообщества</button>
-      <button class="side-link" data-view="saved"><span>▱</span> Сохранённое</button>
+    <nav class="sidebar-scroll">
+      <div class="nav-main">
+        <button class="side-link active" data-view="feed"><span>⌂</span> Лента</button>
+        <button class="side-link" data-view="popular"><span>↗</span> Популярное</button>
+        <button class="side-link" data-view="discover"><span>✧</span> Новое</button>
+        <button class="side-link" data-view="questions"><span>▤</span> Обсуждения</button>
+        <button class="side-link" data-view="seasons"><span>▣</span> Сезоны</button>
+        <button class="side-link" data-view="creative"><span>◉</span> Творчество</button>
+        <button class="side-link" data-view="polls"><span>▥</span> Опросы</button>
+        <button class="side-link" data-view="quizzes"><span>▧</span> Викторины</button>
+        <button class="side-link" data-view="clicker"><span>◇</span> Кликер Шарона</button>
+        <button class="side-link" data-view="shop"><span>♧</span> Магазин</button>
+      </div>
 
-      <div class="side-section-label side-label-row">МОИ СООБЩЕСТВА <button id="manageCommunities" title="Управлять сообществами" aria-expanded="false">⚙</button></div>
+      <div class="side-section-label side-label-row">
+        <span>МОИ СООБЩЕСТВА</span>
+        <button id="manageCommunities" title="Показать скрытые сообщества" aria-expanded="false">＋</button>
+      </div>
       <div id="communityList" class="community-list">
         <div class="community-row" data-community-row="ideal-world">
           <button class="channel-link active" data-season="Идеальный мир"><span class="community-thumb thumb-world">ИМ</span><span class="community-name">#ИдеальныйМир</span></button>
@@ -43,23 +51,20 @@
           <button class="channel-link" data-season="Новое поколение"><span class="community-thumb thumb-generation">НП</span><span class="community-name">#НовоеПоколение</span></button>
           <button class="hide-community" data-hide-community="new-generation" title="Скрыть сообщество" aria-label="Скрыть Новое поколение">×</button>
         </div>
+        <div class="community-row" data-community-row="theories">
+          <button class="channel-link" data-view="theories"><span class="community-thumb thumb-theories">Т</span><span class="community-name">#Теории</span></button>
+          <button class="hide-community" data-hide-community="theories" title="Скрыть сообщество" aria-label="Скрыть Теории">×</button>
+        </div>
       </div>
       <div class="hidden-communities" id="hiddenCommunities" hidden>
         <div class="hidden-communities-title">СКРЫТЫЕ СООБЩЕСТВА</div>
         <div id="hiddenCommunityList"></div>
       </div>
-
-      <div class="side-section-label">ОБЩЕНИЕ</div>
-      <button class="side-link" data-view="popular"><span>↗</span> Популярное</button>
-      <button class="side-link" data-view="questions"><span>？</span> Вопросы</button>
-      <button class="side-link" data-view="theories"><span>◈</span> Теории</button>
-      <button class="side-link" data-view="creative"><span>✎</span> Творчество</button>
-
-      <div class="side-section-label">АКТИВНОСТИ</div>
-      <button class="side-link" data-view="polls"><span>◉</span> Опросы</button>
-      <button class="side-link" data-view="quizzes"><span>✳</span> Викторины</button>
-      <button class="side-link" data-view="shop"><span>◇</span> Магазин</button>
-    </div>
+      <div class="side-section-label">РЕСУРСЫ</div>
+      <button class="side-link" data-view="rules"><span>▤</span> Правила сообщества</button>
+      <button class="side-link" data-view="help"><span>?</span> Помощь</button>
+      <button class="side-link" data-view="feedback"><span>✉</span> Обратная связь</button>
+    </nav>
     <div class="sidebar-user">
       <div class="user-avatar" id="sidebarAvatar">?</div>
       <div class="user-info"><strong id="sidebarUsername">Гость</strong><span id="sidebarStatus">Не авторизован</span></div>
@@ -68,33 +73,15 @@
   </aside>
 
   <main class="main-panel">
-    <header class="topbar">
-      <div class="breadcrumbs"><span class="crumb-muted">Идеальное поколение</span><span>/</span><strong id="currentSection">Лента</strong></div>
-      <div class="topbar-actions">
-        <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Поиск публикаций..."><kbd>/</kbd></label>
-        <button class="top-icon" id="themeToggle" title="Сменить тему">☼</button>
-        <button class="login-button" id="topAuth">Войти</button>
+    <div class="feed-toolbar">
+      <div class="feed-tabs">
+        <button class="feed-tab active" data-sort="popular">🔥 Горячее</button>
+        <button class="feed-tab" data-sort="newest">Новое</button>
+        <button class="feed-tab" data-sort="oldest">Сначала старые</button>
       </div>
-    </header>
-
+      <div class="feed-tools"><span class="feed-context" id="currentSection">Лента сообщества</span><button class="view-toggle" type="button" title="Вид ленты">▤⌄</button></div>
+    </div>
     <div class="content-wrap">
-      <section class="welcome-banner">
-        <div class="welcome-copy"><div class="welcome-kicker"><span class="online-dot"></span> МЕСТО ВСТРЕЧИ ИССЛЕДОВАТЕЛЕЙ</div>
-          <h2>Каждая теория<br>начинается <em>с разговора.</em></h2>
-          <p>Обсуждай сезоны, делись находками и создавай собственные истории вместе с сообществом.</p>
-        </div>
-        <div class="banner-pixel-art" aria-hidden="true"><div class="pixel-sun"></div><div class="pixel-mountain mountain-a"></div><div class="pixel-mountain mountain-b"></div><div class="pixel-cloud"></div><span>WORLD<br>LOADING...</span></div>
-      </section>
-
-      <div class="feed-toolbar">
-        <div class="feed-tabs">
-          <button class="feed-tab active" data-sort="newest">Свежие</button>
-          <button class="feed-tab" data-sort="oldest">Сначала старые</button>
-          <button class="feed-tab" data-sort="popular">Популярные</button>
-        </div>
-        <button class="create-post-button" id="openPostModal"><span>＋</span> Создать публикацию</button>
-      </div>
-
       <div class="active-filter" id="activeFilter" hidden></div>
       <div id="feedStatus" class="feed-status">Загружаем публикации...</div>
       <section class="post-feed" id="postFeed" aria-live="polite"></section>
@@ -103,10 +90,20 @@
   </main>
 
   <aside class="right-panel">
-    <div class="right-panel-heading"><span>БЫСТРЫЕ ДЕЙСТВИЯ</span></div>
-    <section class="right-card pm-card"><div class="right-card-title">ПЕРВОНАЧАЛЬНАЯ МАТЕРИЯ</div><div class="pm-balance"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><button class="clicker-button" id="clickSharon">Нажать на Шерон <span>＋1 PM</span></button><p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p></section>
-    <section class="right-card quick-links"><div class="right-card-title">БЫСТРЫЕ ССЫЛКИ</div><a href="/docs" target="_blank" rel="noreferrer">Документация API <span>↗</span></a><a href="#feed" id="refreshFeed">Обновить ленту <span>↻</span></a></section>
-    <footer class="right-footer">НЕОФИЦИАЛЬНОЕ ФАН-СООБЩЕСТВО<br>СОЗДАНО ФАНАТАМИ ДЛЯ ФАНАТОВ ✦</footer>
+    <section class="right-card pm-card">
+      <div class="right-card-title">ПЕРВОНАЧАЛЬНАЯ МАТЕРИЯ</div>
+      <div class="pm-balance"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div>
+      <button class="clicker-button" id="clickSharon">Нажать на Шерон <span>＋1 PM</span></button>
+      <p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p>
+    </section>
+    <section class="right-card">
+      <div class="right-card-heading"><h2>Последние посты</h2><button id="refreshFeed" class="text-button">Обновить</button></div>
+      <div id="latestPosts" class="latest-posts"><p class="muted-small">Загружаем публикации...</p></div>
+    </section>
+    <section class="right-card">
+      <div class="right-card-heading"><h2>Актуальные темы</h2></div>
+      <div id="topicChips" class="topic-chips"><span class="topic-chip">#ИдеальныйМир</span><span class="topic-chip">#НовоеПоколение</span><span class="topic-chip">#Шарон</span><span class="topic-chip">#Теории</span></div>
+    </section>
   </aside>
 </div>
 
@@ -126,7 +123,6 @@
     <form id="postForm"><label>Раздел / тема<select name="topic_id" id="topicSelect" required><option value="">Загружаем темы...</option></select></label><label>Заголовок<input name="title" maxlength="180" required placeholder="О чём поговорим?"></label><label>Текст публикации<textarea name="body" rows="6" required placeholder="Поделись теорией, вопросом или находкой..."></textarea></label><div class="form-row"><label>Ссылка на изображение<input name="image_url" type="url" placeholder="https://..."></label><label>Ссылка на видео<input name="video_url" type="url" placeholder="https://..."></label></div><label class="checkbox-label"><input type="checkbox" name="is_spoiler"> Содержит спойлеры</label><button class="form-submit" type="submit">Опубликовать</button><p class="form-message" id="postMessage"></p></form>
   </section>
 </div>
-
 <div class="toast" id="toast" role="status"></div>
 </body>
 </html>
