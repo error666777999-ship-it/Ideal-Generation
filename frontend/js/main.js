@@ -13,7 +13,8 @@ const state = {
   authMode: "login",
   currentView: "feed",
   pmBalance: null,
-  hiddenCommunities: JSON.parse(localStorage.getItem("ig_hidden_communities") || "[]")
+  hiddenCommunities: JSON.parse(localStorage.getItem("ig_hidden_communities") || "[]"),
+  density: localStorage.getItem("ig_density") || "comfortable"
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -269,9 +270,10 @@ async function loadComments(postId, box) {
 }
 
 async function loadPm() {
-  if (!state.accessToken) { $("#pmBalance").textContent = "—"; $("#clickerMessage").textContent = "Войди в аккаунт, чтобы копить PM."; return; }
-  // У текущего API есть операция начисления PM, но отдельного GET-баланса в проверенных роутерах нет.
-  $("#clickerMessage").textContent = "Нажимай на Шерон — баланс вернётся от API.";
+  const balance=$("#pmBalance"), message=$("#clickerMessage");
+  if (!balance || !message) return;
+  if (!state.accessToken) { balance.textContent = "—"; message.textContent = "Войди в аккаунт, чтобы копить PM."; return; }
+  message.textContent = "Нажимай на Шерон — баланс вернётся от API.";
 }
 async function clickSharon() {
   if (!requireAuth()) return;
