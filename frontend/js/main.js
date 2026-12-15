@@ -487,7 +487,7 @@ document.addEventListener("click", event => {
   if(event.target.closest("[data-shop-tab=catalog]")) loadShopItems("#shopContent");
   const open=event.target.closest("[data-open-post]"); if(open) openPost(Number(open.dataset.openPost));
   const season=event.target.closest("[data-season-tile]");
-  if(season){const name=season.dataset.seasonTile;const map={"Теории и лор":"теория","Фан-арт":"арт","Обсуждения":"обсуждение","Викторины":"викторина","Видео":"видео","Фан-творчество":"творч"};if(map[name]){state.search=map[name];$("#searchInput").value=state.search;setView("feed");}else{setSeason(name);setView("feed");}}
+  if(season){const name=season.dataset.seasonTile;const map={"Теории и лор":"теория","Фан-арт":"арт","Обсуждения":"обсуждение","Викторины":"викторина","Видео":"видео","Фан-творчество":"творч"};setView("feed");if(map[name]){state.search=map[name];$("#searchInput").value=state.search;loadPosts();}else{setSeason(name);}}
 });
 $("#loadMore").addEventListener("click", () => { state.offset += state.limit; loadPosts(true); });
 $("#refreshFeed").addEventListener("click", event => { event.preventDefault(); loadPosts(); });
@@ -552,7 +552,8 @@ document.addEventListener("click",async event=>{
   if(event.target.id==="finishQuiz"){const id=Number(event.target.dataset.attemptId);try{for(const q of $("#quizPlay").querySelectorAll(".quiz-question")){const answer=q.querySelector("input:checked");if(!answer)throw new Error("Ответь на каждый вопрос");await api("/quiz-attempts/"+id+"/answer",{method:"POST",body:JSON.stringify({question_id:Number(q.dataset.questionId),option_id:Number(answer.value)})});}const result=await api("/quiz-attempts/"+id+"/finish",{method:"POST"});$("#quizPlay").insertAdjacentHTML("beforeend",'<pre class="api-result">'+escapeHtml(JSON.stringify(result,null,2))+'</pre>');}catch(error){showToast(error.message);}}
 });
 
-document.querySelector(".view-toggle")?.addEventListener("click", () => { state.density=state.density==="compact"?"comfortable":"compact"; localStorage.setItem("ig_density",state.density); loadPosts(); showToast(state.density==="compact"?"Компактная лента":"Крупные публикации"); });
+document.querySelector(".view-toggle")?.addEventListener("click", event => { state.density=state.density==="compact"?"comfortable":"compact"; localStorage.setItem("ig_density",state.density); event.currentTarget.textContent=state.density==="compact"?"▦ Много":"▤ Крупно"; event.currentTarget.title=state.density==="compact"?"Показать крупные публикации":"Показать больше публикаций"; loadPosts(); showToast(state.density==="compact"?"Компактная лента":"Крупные публикации"); });
+document.querySelector(".view-toggle").textContent=state.density==="compact"?"▦ Много":"▤ Крупно";
 if (localStorage.getItem("ig_theme") === "light") document.body.classList.add("light");
 setUser(state.username);
 renderCommunitySettings();
