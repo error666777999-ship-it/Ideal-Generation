@@ -12,7 +12,8 @@ const state = {
   topics: [],
   authMode: "login",
   currentView: "feed",
-  pmBalance: null
+  pmBalance: null,
+  hiddenCommunities: JSON.parse(localStorage.getItem("ig_hidden_communities") || "[]")
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -82,6 +83,59 @@ function showError(message) {
 }
 function seasonQuery() {
   return state.season ? `&season=${encodeURIComponent(state.season)}` : "";
+}
+
+const COMMUNITY_ITEMS = [
+  { id: "ideal-world", name: "Идеальный мир", season: "Идеальный мир", label: "#ИдеальныйМир" },
+  { id: "new-generation", name: "Новое поколение", season: "Новое поколение", label: "#НовоеПоколение" }
+];
+
+function saveHiddenCommunities() {
+  localStorage.setItem("ig_hidden_communities", JSON.stringify(state.hiddenCommunities));
+}
+
+function renderCommunitySettings() {
+  COMMUNITY_ITEMS.forEach(community => {
+    const row = document.querySelector(`[data-community-row="${community.id}"]`);
+    if (row) row.hidden = state.hiddenCommunities.includes(community.id);
+  });
+
+  const hiddenList = $("#hiddenCommunityList");
+  const hiddenPanel = $("#hiddenCommunities");
+  hiddenList.innerHTML = "";
+
+  const hiddenItems = COMMUNITY_ITEMS.filter(item => state.hiddenCommunities.includes(item.id));
+  hiddenPanel.hidden = hiddenItems.length === 0;
+
+  hiddenItems.forEach(item => {
+    const restoreButton = document.createElement("button");
+    restoreButton.className = "restore-community";
+    restoreButton.type = "button";
+    restoreButton.textContent = `＋ ${item.label}`;
+    restoreButton.addEventListener("click", () => {
+      state.hiddenCommunities = state.hiddenCommunities.filter(id => id !== item.id);
+      saveHiddenCommunities();
+      renderCommunitySettings();
+      showToast(`Сообщество «${item.name}» возвращено`);
+    });
+    hiddenList.appendChild(restoreButton);
+  });
+
+  const manageButton = $("#manageCommunities");
+  manageButton.title = hiddenItems.length
+    ? `Управлять сообществами · скрыто: ${hiddenItems.length}`
+    : "Управлять сообществами";
+}
+
+function hideCommunity(id) {
+  if (!state.hiddenCommunities.includes(id)) {
+    state.hiddenCommunities.push(id);
+    saveHiddenCommunities();
+    renderCommunitySettings();
+    const community = COMMUNITY_ITEMS.find(item => item.id === id);
+    if (community && state.season === community.season) setSeason("");
+    showToast("Сообщество скрыто. Его можно вернуть через ⚙.");
+  }
 }
 
 async function loadTopics() {
@@ -356,6 +410,19 @@ $("#loadMore").addEventListener("click", () => { state.offset += state.limit; lo
 $("#refreshFeed").addEventListener("click", event => { event.preventDefault(); loadPosts(); });
 $("#themeToggle").addEventListener("click", () => { document.body.classList.toggle("light"); localStorage.setItem("ig_theme", document.body.classList.contains("light") ? "light" : "dark"); });
 document.querySelectorAll("[data-season]").forEach(button => button.addEventListener("click", () => setSeason(button.dataset.season)));
+
+$("#manageCommunities").addEventListener("click", () => {
+  const panel = $("#hiddenCommunities");
+  const isOpening = panel.hidden;
+  panel.hidden = !isOpening;
+  $("#manageCommunities").setAttribute("aria-expanded", String(isOpening));
+});
+document.querySelectorAll("[data-hide-community]").forEach(button => {
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    hideCommunity(button.dataset.hideCommunity);
+  });
+});
 document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
 document.querySelectorAll("[data-sort]").forEach(button => button.addEventListener("click", () => {
   state.sort = button.dataset.sort;
@@ -370,6 +437,7 @@ $("#searchInput").addEventListener("input", event => {
 
 if (localStorage.getItem("ig_theme") === "light") document.body.classList.add("light");
 setUser(state.username);
+renderCommunitySettings();
 loadTopics();
 loadPosts();
 loadPm();
