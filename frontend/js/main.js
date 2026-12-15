@@ -6,14 +6,15 @@ const state = {
   season: "",
   sort: "newest",
   offset: 0,
-  limit: 10,
+  limit: 20,
   search: "",
   posts: [],
   topics: [],
   authMode: "login",
   currentView: "feed",
   pmBalance: null,
-  hiddenCommunities: JSON.parse(localStorage.getItem("ig_hidden_communities") || "[]")
+  hiddenCommunities: JSON.parse(localStorage.getItem("ig_hidden_communities") || "[]"),
+  density: localStorage.getItem("ig_density") || "comfortable"
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -87,7 +88,8 @@ function seasonQuery() {
 
 const COMMUNITY_ITEMS = [
   { id: "ideal-world", name: "Идеальный мир", season: "Идеальный мир", label: "#ИдеальныйМир" },
-  { id: "new-generation", name: "Новое поколение", season: "Новое поколение", label: "#НовоеПоколение" }
+  { id: "new-generation", name: "Новое поколение", season: "Новое поколение", label: "#НовоеПоколение" },
+  { id: "theories", name: "Теории", season: "", label: "#Теории" }
 ];
 
 function saveHiddenCommunities() {
@@ -141,6 +143,7 @@ function hideCommunity(id) {
 async function loadTopics() {
   try {
     state.topics = await api("/topics?limit=100&sort=oldest");
+    renderTopicChips();
     const select = $("#topicSelect");
     select.innerHTML = state.topics.length
       ? state.topics.map(topic => `<option value="${topic.id}">${escapeHtml(topic.season)} — ${escapeHtml(topic.title)}</option>`).join("")
@@ -169,6 +172,7 @@ async function loadPosts(append = false) {
     const posts = await api(`/posts?${params.toString()}`);
     state.posts = append ? [...state.posts, ...posts] : posts;
     renderPosts(posts, append);
+    renderLatestPosts(state.posts);
     feedStatus.textContent = posts.length ? "" : "Здесь пока тихо. Создай первую публикацию!";
     $("#loadMore").hidden = posts.length < state.limit;
   } catch (error) {
@@ -179,6 +183,7 @@ async function loadPosts(append = false) {
 
 function renderPosts(posts, append = false) {
   if (!append) postFeed.innerHTML = "";
+  postFeed.className = "post-feed density-" + state.density;
   if (!posts.length && !append) {
     postFeed.innerHTML = '<div class="empty-state"><strong>Пока нет публикаций</strong>Стань первым, кто начнёт разговор в этом мире.</div>';
     return;
@@ -199,23 +204,45 @@ function postCard(post) {
   const comments = Number(post.comments_count || 0);
   return `<article class="post-card" data-post-id="${post.id}">
     <div class="vote-column">
-      <button class="vote-button" data-reaction="1" title="Нравится">▲</button>
-      <span class="vote-count">${likes - dislikes}</span>
-      <button class="vote-button" data-reaction="-1" title="Не нравится">▼</button>
+      <button class="vote-button vote-up" data-reaction="1" title="Нравится" aria-label="Нравится">▲ <span>${likes}</span></button>
+      <span class="vote-count" title="Суммарный рейтинг">${likes - dislikes}</span>
+      <button class="vote-button vote-down" data-reaction="-1" title="Не нравится" aria-label="Не нравится">▼ <span>${dislikes}</span></button>
     </div>
     <div class="post-main">
-      <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><strong>${escapeHtml(season)}</strong><span>·</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
-      <h3 class="post-title">${title}</h3>
-      ${spoiler ? `<div class="spoiler-box" data-spoiler>⚠ Спойлер — нажми, чтобы показать текст</div><div class="post-body" hidden>${body}</div>` : `<div class="post-body">${body}</div>`}
-      ${image}${video}
-      <div class="post-actions">
-        <button class="post-action comment-action" data-comments>▤ ${comments} комментариев</button>
-        <button class="post-action" data-share>↗ Поделиться</button>
-        <button class="post-action" data-save>▱ Сохранить</button>
+      <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
+      <div class="post-content-row">
+        <div class="post-copy">
+          <h3 class="post-title"><button class="post-open-title" data-open-post="${post.id}">${title}</button></h3>
+          <span class="post-category">${escapeHtml(season)}</span>
+          ${spoiler ? `<div class="spoiler-box" data-spoiler>⚠ Спойлер — нажми, чтобы показать текст</div><div class="post-body" hidden>${body}</div>` : `<div class="post-body">${body}</div>`}
+          ${video}
+          <div class="post-actions">
+            <button class="post-action comment-action" data-comments>▢ ${comments} комментариев</button>
+            <button class="post-action" data-share>↗ Поделиться</button>
+            <button class="post-action" data-save>♧ Сохранить</button>
+          </div>
+        </div>
+        ${image ? `<div class="post-image-wrap">${image}</div>` : ""}
       </div>
       <div class="comments-box"><div class="comments-list">Загрузка комментариев...</div><form class="comment-form"><input name="body" maxlength="2000" placeholder="Написать комментарий..." required><button>Отправить</button></form></div>
     </div>
   </article>`;
+}
+function renderLatestPosts(posts) {
+  const container = $("#latestPosts");
+  if (!container) return;
+  const latest = [...posts].slice(0, 4);
+  container.innerHTML = latest.length ? latest.map(post => `
+    <div class="latest-post">
+      <strong>${escapeHtml(post.title || "Без названия")}</strong>
+      <span>u/${escapeHtml(post.author || post.username || "Участник")} · ${formatDate(post.created_at)}</span>
+    </div>`).join("") : '<p class="muted-small">Пока нет публикаций.</p>';
+}
+function renderTopicChips() {
+  const container = $("#topicChips");
+  if (!container || !state.topics.length) return;
+  const labels = [...new Set(state.topics.map(topic => topic.title).filter(Boolean))].slice(0, 8);
+  container.innerHTML = labels.map(label => `<span class="topic-chip">#${escapeHtml(label.replace(/\\s+/g, ""))}</span>`).join("");
 }
 function formatDate(value) {
   if (!value) return "недавно";
@@ -244,9 +271,10 @@ async function loadComments(postId, box) {
 }
 
 async function loadPm() {
-  if (!state.accessToken) { $("#pmBalance").textContent = "—"; $("#clickerMessage").textContent = "Войди в аккаунт, чтобы копить PM."; return; }
-  // У текущего API есть операция начисления PM, но отдельного GET-баланса в проверенных роутерах нет.
-  $("#clickerMessage").textContent = "Нажимай на Шерон — баланс вернётся от API.";
+  const balance=$("#pmBalance"), message=$("#clickerMessage");
+  if (!balance || !message) return;
+  if (!state.accessToken) { balance.textContent = "—"; message.textContent = "Войди в аккаунт, чтобы копить PM."; return; }
+  message.textContent = "Нажимай на Шерон — баланс вернётся от API.";
 }
 async function clickSharon() {
   if (!requireAuth()) return;
@@ -327,22 +355,69 @@ function setSeason(season) {
 }
 function setView(view) {
   state.currentView = view;
-  const titles = {feed:"Лента",discover:"Найти сообщества",saved:"Сохранённое",popular:"Популярное",questions:"Вопросы",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин"};
+  const titles = {feed:"Лента",discover:"Новое",popular:"Популярное",questions:"Обсуждения",theories:"Теории",creative:"Творчество",polls:"Опросы",quizzes:"Викторины",shop:"Магазин",clicker:"Кликер Шарона",seasons:"Сезоны",rules:"Правила сообщества",help:"Помощь",feedback:"Обратная связь"};
   $("#currentSection").textContent = titles[view] || "Лента";
   document.querySelectorAll("[data-view]").forEach(el => el.classList.toggle("active", el.dataset.view === view));
-  if (["questions","theories","creative"].includes(view)) {
-    const term = {questions:"вопрос",theories:"теория",creative:"творч"}[view];
-    state.search = term; $("#searchInput").value = term;
-  } else if (view === "popular") {
-    state.sort = "popular";
-    document.querySelectorAll("[data-sort]").forEach(el => el.classList.toggle("active", el.dataset.sort === "popular"));
-  } else if (view === "feed") {
-    state.search = ""; $("#searchInput").value = "";
-  } else if (["polls","quizzes","shop","saved","discover"].includes(view)) {
-    postFeed.innerHTML = `<div class="empty-state"><strong>${titles[view]}</strong>${view === "polls" ? "Опросы создаются внутри публикаций. Здесь скоро появится отдельная подборка." : view === "quizzes" ? "Викторины уже доступны через API. Интерфейс прохождения добавим следующим этапом." : view === "shop" ? "Магазин доступен через API. Подключим витрину товаров и инвентарь следующим этапом." : "Этот раздел пока готовится."}</div>`;
-    feedStatus.textContent = ""; return;
+  if (["clicker","shop","polls","quizzes","seasons","rules","help","feedback"].includes(view)) {
+    $("#feedContent").hidden = true; $("#featurePanel").hidden = false; renderFeature(view); return;
   }
+  $("#featurePanel").hidden = true; $("#feedContent").hidden = false;
+  if (["questions","theories","creative"].includes(view)) { const term={questions:"вопрос",theories:"теория",creative:"творч"}[view];state.search=term;$("#searchInput").value=term; }
+  else if(view==="popular"){state.sort="popular";}
+  else if(view==="feed"||view==="discover"){state.search="";$("#searchInput").value="";}
   loadPosts();
+}
+async function renderFeature(view) {
+  const panel=$("#featurePanel");
+  if(view==="clicker"){
+    panel.innerHTML='<div class="feature-heading"><span>МИНИ-ИГРА</span><h1>Кликер Шарона</h1><p>Нажимай на Шарона, получай первоначальную материю и покупай предметы в магазине.</p></div><div class="clicker-layout"><section class="clicker-stage"><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>PM</small></div><button class="sharon-button" id="clickSharon"><img class="clicker-character" src="assets/clicker-character.svg" alt="Персонаж кликера"><strong>Шэрон</strong><small>Нажми, чтобы получить +1 PM</small></button><p class="muted-small" id="clickerMessage">Войди в аккаунт, чтобы копить PM.</p></section><section class="clicker-shop"><h2>Магазин</h2><p class="muted-small">Покупай аксессуары и предметы за накопленные PM.</p><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div></section></div>';
+    await loadPm();await loadShopItems("#clickerShopItems");return;
+  }
+  if(view==="shop"){
+    panel.innerHTML='<div class="feature-heading"><span>ЗА PM</span><h1>Магазин</h1><p>Покупай предметы и аксессуары за первоначальную материю.</p></div><div class="shop-toolbar"><button class="feature-tab active" data-shop-tab="catalog">Каталог</button><button class="feature-tab" data-shop-tab="inventory">Мой инвентарь</button></div><div id="shopContent" class="shop-grid">Загрузка...</div>';
+    await loadShopItems("#shopContent");return;
+  }
+  if(view==="seasons"){
+    const s=[["Идеальный мир",1,"Главный мир и его события.","season-gold"],["Новое поколение",2,"Персонажи и события нового поколения.","season-orange"],["Теории и лор",3,"Тайны, версии и разборы сюжета.","season-purple"],["Фан-арт",4,"Рисунки и визуальные работы участников.","season-pink"],["Обсуждения",5,"Вопросы и разговоры о сезонах.","season-blue"],["Викторины",6,"Проверь, насколько хорошо знаешь лор.","season-green"],["Видео",7,"Ролики, нарезки и любимые моменты.","season-red"],["Фан-творчество",8,"Истории, идеи и творчество сообщества.","season-violet"]];
+    panel.innerHTML='<div class="feature-heading"><span>ОТКРОЙ СВОЙ МИР</span><h1>Сезоны и темы</h1><p>Выбирай направление и смотри публикации сообщества. Карточки работают как фильтры ленты.</p></div><div class="season-grid">'+s.map(x=>'<button class="season-tile '+x[3]+'" data-season-tile="'+x[0]+'"><span class="season-rank">'+x[1]+'</span><span class="season-name">'+x[0]+'</span><small>'+x[2]+'</small><b>Открыть →</b></button>').join("")+'</div>';return;
+  }
+  if(view==="polls"){
+    panel.innerHTML='<div class="feature-heading"><span>ГОЛОС СООБЩЕСТВА</span><h1>Опросы</h1><p>Создай голосование для своей публикации или открой уже существующий опрос по его номеру.</p></div><div class="feature-columns"><section class="feature-card"><h2>Создать опрос</h2><form id="pollCreateForm"><label>ID твоей публикации<input name="post_id" type="number" min="1" required placeholder="Номер публикации"></label><label>Вопрос и варианты добавь в текст публикации, а здесь укажи варианты ответа — каждый с новой строки<textarea name="options" rows="5" required placeholder="Да\nНет\nПока не знаю"></textarea></label><label class="inline-check"><input type="checkbox" name="multiple"> Разрешить несколько ответов</label><label class="inline-check"><input type="checkbox" name="change" checked> Разрешить менять голос</label><button class="form-submit">Создать опрос</button><p id="pollMessage" class="form-message"></p></form></section><section class="feature-card"><h2>Найти и пройти опрос</h2><form id="pollLookupForm"><label>Номер опроса<input name="poll_id" type="number" min="1" required placeholder="ID опроса"></label><button class="form-submit">Открыть опрос</button></form><div id="pollInteractive" class="poll-interactive"></div><pre class="api-result" id="pollResult"></pre></section></div>';return;
+  }
+  if(view==="quizzes"){
+    panel.innerHTML='<div class="feature-heading"><span>ПРОВЕРЬ СЕБЯ</span><h1>Викторины</h1><p>Создавай собственные тесты по сезонам или проходи викторину сообщества по её номеру.</p></div><div class="feature-columns"><section class="feature-card"><h2>Новая викторина</h2><form id="quizCreateForm"><label>Название<input name="title" minlength="3" maxlength="200" required placeholder="Например, Насколько хорошо ты знаешь Идеальный мир?"></label><label>Описание<textarea name="description" rows="3" placeholder="Кратко расскажи, о чём викторина"></textarea></label><button class="form-submit">Создать викторину</button></form><div id="quizCreated" class="form-message"></div><form id="quizQuestionForm"><h3>Добавить вопрос</h3><label>ID викторины<input name="quiz_id" type="number" required placeholder="Появится после создания"></label><label>Текст вопроса<input name="question_text" required></label><label>Варианты ответов — каждый с новой строки<textarea name="options" rows="4" required></textarea></label><label>Номер правильного варианта<input name="correct_option" type="number" min="1" value="1" required></label><button class="form-submit">Добавить вопрос</button></form></section><section class="feature-card"><h2>Пройти викторину</h2><form id="quizPlayForm"><label>ID викторины<input name="quiz_id" type="number" min="1" required placeholder="Номер викторины"></label><button class="form-submit">Начать</button></form><div id="quizPlay"></div></section></div>';return;
+  }
+  panel.innerHTML='<div class="feature-heading"><span>СООБЩЕСТВО</span><h1>'+view+'</h1><p>Раздел сообщества.</p></div>';
+}
+async function loadPoll(pollId){
+  const box=$("#pollInteractive");if(!box)return;
+  box.innerHTML='<p class="muted-small">Загружаем опрос...</p>';
+  try{
+    const result=await api("/polls/"+pollId+"/results");
+    const options=result.options||[];
+    box.innerHTML='<div class="poll-card"><div class="poll-card-heading">Опрос №'+pollId+'</div>'+options.map(option=>'<label class="poll-option"><input type="radio" name="pollOption" value="'+option.option_id+'"><span>'+escapeHtml(option.option_text)+'</span><small>'+option.votes_count+' · '+option.percentage+'%</small><i style="width:'+Math.max(0,Math.min(100,Number(option.percentage)||0))+'%"></i></label>').join("")+'<button class="form-submit" id="submitPollVote" data-poll-id="'+pollId+'">Проголосовать</button><p class="muted-small">Участников: '+result.total_voters+'</p></div>';
+    $("#pollResult").textContent="";
+  }catch(error){box.textContent=error.message;}
+}
+async function loadShopItems(selector){
+  const box=$(selector);if(!box)return;
+  try{const data=await api("/shop/items");const items=data.items||[];box.innerHTML=items.length?items.map(item=>'<article class="shop-item">'+(item.image_url?'<img src="'+escapeHtml(item.image_url)+'" alt="">':'<div class="shop-placeholder">✦</div>')+'<div><strong>'+escapeHtml(item.name)+'</strong><p>'+escapeHtml(item.description||"")+'</p><b>◆ '+item.price+' PM</b></div><button data-buy-item="'+item.id+'">Купить</button></article>').join(""):'<p class="muted-small">Товаров пока нет.</p>';}catch(error){box.textContent=error.message;}
+}
+async function loadInventory(){
+  const box=$("#shopContent");if(!box)return;
+  try{const data=await api("/shop/inventory");box.innerHTML=(data.items||[]).map(item=>'<article class="shop-item"><div class="shop-placeholder">✓</div><div><strong>'+escapeHtml(item.name)+'</strong><p>В инвентаре</p></div></article>').join("")||'<p>Инвентарь пуст.</p>';}catch(error){box.textContent=error.message;}
+}
+async function buyItem(id){
+  if(!requireAuth())return;
+  try{const result=await api("/shop/items/"+id+"/purchase",{method:"POST"});showToast(result.message||"Покупка успешна");await loadPm();}catch(error){showToast(error.message);}
+}
+async function openPost(postId){
+  try{
+    const post=await api("/posts/"+postId);$("#feedContent").hidden=true;$("#featurePanel").hidden=false;
+    $("#featurePanel").innerHTML='<button class="back-button" id="backToFeed">← Назад к ленте</button><article class="single-post">'+(post.image_url?'<img class="single-post-image" src="'+escapeHtml(post.image_url)+'" alt="">':'')+'<div class="single-post-body"><div class="post-topline">u/'+escapeHtml(post.author||post.username||"Участник")+' · '+formatDate(post.created_at)+'</div><h1>'+escapeHtml(post.title)+'</h1><p>'+escapeHtml(post.body||"")+'</p><div class="single-post-comments"><h2>Обсуждение</h2><div id="singleComments"></div><form id="singleCommentForm"><input name="body" required placeholder="Написать комментарий..."><button>Отправить</button></form></div></div></article>';
+    const box={querySelector:()=>$("#singleComments")};await loadComments(postId,box);$("#backToFeed").onclick=()=>setView("feed");
+    $("#singleCommentForm").onsubmit=async e=>{e.preventDefault();if(!requireAuth())return;try{await api("/posts/"+postId+"/comments",{method:"POST",body:JSON.stringify({body:e.target.elements.body.value})});e.target.reset();await loadComments(postId,box);}catch(err){showToast(err.message);}};
+  }catch(error){showToast(error.message);}
 }
 
 postFeed.addEventListener("click", async event => {
@@ -405,7 +480,15 @@ document.querySelectorAll("[data-auth-mode]").forEach(button => button.addEventL
 $("#openAuth").addEventListener("click", () => state.accessToken ? logout() : openModal("authModal"));
 $("#topAuth").addEventListener("click", () => state.accessToken ? logout() : openModal("authModal"));
 $("#openPostModal").addEventListener("click", async () => { if (!requireAuth()) return; await loadTopics(); openModal("postModal"); });
-$("#clickSharon").addEventListener("click", clickSharon);
+document.addEventListener("click", event => {
+  if (event.target.closest("#clickSharon")) clickSharon();
+  const buy=event.target.closest("[data-buy-item]"); if(buy) buyItem(Number(buy.dataset.buyItem));
+  if(event.target.closest("[data-shop-tab=inventory]")) loadInventory();
+  if(event.target.closest("[data-shop-tab=catalog]")) loadShopItems("#shopContent");
+  const open=event.target.closest("[data-open-post]"); if(open) openPost(Number(open.dataset.openPost));
+  const season=event.target.closest("[data-season-tile]");
+  if(season){const name=season.dataset.seasonTile;const map={"Теории и лор":"теория","Фан-арт":"арт","Обсуждения":"обсуждение","Викторины":"викторина","Видео":"видео","Фан-творчество":"творч"};setView("feed");if(map[name]){state.search=map[name];$("#searchInput").value=state.search;loadPosts();}else{setSeason(name);}}
+});
 $("#loadMore").addEventListener("click", () => { state.offset += state.limit; loadPosts(true); });
 $("#refreshFeed").addEventListener("click", event => { event.preventDefault(); loadPosts(); });
 $("#themeToggle").addEventListener("click", () => { document.body.classList.toggle("light"); localStorage.setItem("ig_theme", document.body.classList.contains("light") ? "light" : "dark"); });
@@ -435,6 +518,42 @@ $("#searchInput").addEventListener("input", event => {
   searchTimer = setTimeout(() => { state.search = event.target.value; loadPosts(); }, 350);
 });
 
+document.addEventListener("submit", async event => {
+  const form=event.target;
+  if(form.id==="pollCreateForm"){
+    event.preventDefault();if(!requireAuth())return;
+    const d=new FormData(form), options=String(d.get("options")).split("\n").map(x=>x.trim()).filter(Boolean);
+    try{const result=await api("/posts/"+Number(d.get("post_id"))+"/poll",{method:"POST",body:JSON.stringify({options,allow_multiple:d.has("multiple"),allow_change:d.has("change")})});const pollId=result.poll?.id||result.id;$("#pollMessage").textContent=pollId?"Опрос №"+pollId+" создан. Сохрани номер, чтобы открыть голосование.":"Опрос создан.";showToast("Опрос создан");if(pollId){document.querySelector("#pollLookupForm [name=poll_id]").value=pollId;await loadPoll(pollId);}}catch(error){$("#pollMessage").textContent=error.message;}
+  }
+  if(form.id==="pollLookupForm"){
+    event.preventDefault();if(!requireAuth())return;const id=Number(new FormData(form).get("poll_id"));await loadPoll(id);
+  }
+  if(form.id==="pollVoteForm"){
+    event.preventDefault();if(!requireAuth())return;
+    const d=new FormData(form), option_ids=String(d.get("option_ids")).split(",").map(x=>Number(x.trim())).filter(Number.isFinite);
+    try{const result=await api("/polls/"+Number(d.get("poll_id"))+"/vote",{method:"POST",body:JSON.stringify({option_ids})});showToast("Голос принят");await loadPoll(Number(d.get("poll_id")));}catch(error){$("#pollResult").textContent=error.message;}
+  }
+  if(form.id==="quizCreateForm"){
+    event.preventDefault();if(!requireAuth())return;const d=new FormData(form);
+    try{const result=await api("/quizzes",{method:"POST",body:JSON.stringify({title:d.get("title"),description:d.get("description")||null})});$("#quizCreated").textContent=JSON.stringify(result,null,2);const id=result.id||result.quiz_id||result.quiz?.id;if(id)$("#quizQuestionForm").elements.quiz_id.value=id;}catch(error){$("#quizCreated").textContent=error.message;}
+  }
+  if(form.id==="quizQuestionForm"){
+    event.preventDefault();if(!requireAuth())return;const d=new FormData(form),options=String(d.get("options")).split("\n").map(x=>x.trim()).filter(Boolean);
+    try{await api("/quizzes/"+Number(d.get("quiz_id"))+"/questions",{method:"POST",body:JSON.stringify({question_text:d.get("question_text"),options,correct_option:Number(d.get("correct_option"))-1})});showToast("Вопрос добавлен");}catch(error){showToast(error.message);}
+  }
+  if(form.id==="quizPlayForm"){
+    event.preventDefault();if(!requireAuth())return;const id=Number(new FormData(form).get("quiz_id"));
+    try{const quiz=await api("/quizzes/"+id);const attempt=await api("/quizzes/"+id+"/start",{method:"POST"});const box=$("#quizPlay");box.innerHTML="<h3>"+escapeHtml(quiz.title||"Викторина")+"</h3>";(quiz.questions||[]).forEach((q,index)=>{box.insertAdjacentHTML("beforeend",'<div class="quiz-question" data-question-id="'+q.id+'"><strong>'+(index+1)+'. '+escapeHtml(q.question_text)+'</strong>'+q.options.map(o=>'<label class="quiz-option"><input type="radio" name="q'+q.id+'" value="'+o.option_id+'"> '+escapeHtml(o.option_text||o.text||"Вариант")+'</label>').join("")+'</div>');});box.insertAdjacentHTML("beforeend",'<button class="form-submit" id="finishQuiz" data-attempt-id="'+(attempt.id||attempt.attempt_id)+'">Завершить</button>');}catch(error){$("#quizPlay").textContent=error.message;}
+  }
+});
+document.addEventListener("click",async event=>{
+  if(event.target.id==="pollResults"){const id=Number(document.querySelector("#pollLookupForm [name=poll_id]").value);await loadPoll(id);}
+  if(event.target.id==="submitPollVote"){if(!requireAuth())return;const chosen=$("#pollInteractive input[name=pollOption]:checked");if(!chosen){showToast("Выбери вариант ответа");return;}try{await api("/polls/"+Number(event.target.dataset.pollId)+"/vote",{method:"POST",body:JSON.stringify({option_ids:[Number(chosen.value)]})});showToast("Голос принят");await loadPoll(Number(event.target.dataset.pollId));}catch(error){showToast(error.message);}}
+  if(event.target.id==="finishQuiz"){const id=Number(event.target.dataset.attemptId);try{for(const q of $("#quizPlay").querySelectorAll(".quiz-question")){const answer=q.querySelector("input:checked");if(!answer)throw new Error("Ответь на каждый вопрос");await api("/quiz-attempts/"+id+"/answer",{method:"POST",body:JSON.stringify({question_id:Number(q.dataset.questionId),option_id:Number(answer.value)})});}const result=await api("/quiz-attempts/"+id+"/finish",{method:"POST"});$("#quizPlay").insertAdjacentHTML("beforeend",'<pre class="api-result">'+escapeHtml(JSON.stringify(result,null,2))+'</pre>');}catch(error){showToast(error.message);}}
+});
+
+document.querySelector(".view-toggle")?.addEventListener("click", event => { state.density=state.density==="compact"?"comfortable":"compact"; localStorage.setItem("ig_density",state.density); event.currentTarget.textContent=state.density==="compact"?"▦ Много":"▤ Крупно"; event.currentTarget.title=state.density==="compact"?"Показать крупные публикации":"Показать больше публикаций"; loadPosts(); showToast(state.density==="compact"?"Компактная лента":"Крупные публикации"); });
+document.querySelector(".view-toggle").textContent=state.density==="compact"?"▦ Много":"▤ Крупно";
 if (localStorage.getItem("ig_theme") === "light") document.body.classList.add("light");
 setUser(state.username);
 renderCommunitySettings();
