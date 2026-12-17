@@ -6,12 +6,15 @@
 
 FastAPI разделяет HTTP-обработчики, сервисы, Pydantic-схемы и SQL-репозитории: `backend/app/routers/`, `services/`, `schemas/`, `repositories/`. Подключение к PostgreSQL — `backend/app/db/database.py`; аутентификация — `backend/app/core/dependencies.py`. Для новых endpoints придерживаться этой структуры и использовать `get_current_user`.
 
-## Нужные новые модули
+## Подготовленные полные модули
 
-- `backend/app/routers/appearance.py`
-- `backend/app/services/appearance_service.py`
-- `backend/app/schemas/appearance.py`
-- `backend/app/repositories/appearance_repository.py`
+- `handoff/backend/app/routers/appearance.py` → скопировать в `backend/app/routers/appearance.py`
+- `handoff/backend/app/services/appearance_service.py` → скопировать в `backend/app/services/appearance_service.py`
+- `handoff/backend/app/schemas/appearance.py` → скопировать в `backend/app/schemas/appearance.py`
+- `handoff/backend/app/repositories/appearance_repository.py` → скопировать в `backend/app/repositories/appearance_repository.py`
+- `handoff/backend/app/routers/clicker.py` → полная замена `backend/app/routers/clicker.py`
+- `handoff/backend/app/services/clicker_service.py` → полная замена `backend/app/services/clicker_service.py`
+- `handoff/backend/app/repositories/clicker_repository.py` → полная замена `backend/app/repositories/clicker_repository.py`
 - `backend/app/routers/tasks.py`, `services/tasks_service.py`, `schemas/tasks.py`, `repositories/tasks_repository.py` — после определения модели заданий.
 - `backend/app/routers/achievements.py`, `services/achievements_service.py`, `schemas/achievements.py`, `repositories/achievements_repository.py` — после утверждения правил выдачи.
 - Регистрация routers в `backend/app/main.py`.
@@ -26,6 +29,16 @@ FastAPI разделяет HTTP-обработчики, сервисы, Pydantic
 6. Публичный профиль возвращает только `username`, `bio`, настройки внешности, надетые предметы и явно публичные счётчики. Не выбирать `password_hash`, токены сессий или приватные поля.
 7. Текущий `/clicker/click` начисляет ПМ. Нужен следующий API для загрузки/сохранения здоровья и прогресса; начисление и клик должны атомарно обновлять серверное состояние. До этого health на клиенте не объявляется сохранённым.
 
-## Статус кода
+## Подключение
 
-Реальные полные модули FastAPI должны быть добавлены здесь после утверждения API-контрактов и проверки схемы миграции. Сейчас никакие файлы `backend/app/*` не изменены; интерфейс показывает ожидающие серверной поддержки действия явно.
+В `backend/app/main.py` после импорта остальных routers добавить:
+
+```python
+from app.routers import appearance
+
+app.include_router(appearance.router)
+```
+
+Clicker router уже включён в приложении; его handoff-версия сохраняет `POST /clicker/click` и добавляет `GET /clicker/state`.
+
+Backend проекта не изменён. Подготовленные файлы — исходники для ручной передачи/интеграции. Проверьте их на staging после копирования. Восстановление здоровья и создание/изменение публичных профилей не реализованы этими модулями; UI не должен притворяться, что такие операции сохранены.
