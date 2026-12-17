@@ -13,7 +13,7 @@
 | `GET /quizzes?limit=30&offset=0` | Каталог викторин |
 | `GET /polls?limit=30&offset=0` | Каталог опросов |
 
-Текущий backend не имеет `GET /me`, endpoints экипировки, состояния кликера, публичного профиля, задач или достижений. UI не использует несуществующий `/me`.
+Текущий backend не имеет endpoints внешности/экипировки и публичного профиля; этих роутеров нет в запущенном backend, пока пользователь не внедрит handoff. Магазинные endpoints уже существуют: покупка блокирует строку пользователя, проверяет повторную покупку и ПМ и записывает `user_items` в одной транзакции; текущие JSON-ответы магазина пока не содержат метаданные экипировки/слота. Также пока нет API состояния кликера, задач или достижений. UI не использует несуществующий `/me`.
 
 ## Предлагаемые endpoints
 
@@ -28,21 +28,21 @@
 
 ### Персональный образ и экипировка
 
-- `GET /appearance/me` → `{ base_skin: { model_type, colors }, equipped: [{ slot, item_id, name, image_url }] }`
-- `PUT /appearance/me` тело `{ base_skin: { model_type, colors } }` → сохранённый базовый образ. Бесплатный; только whitelist полей/цветов.
+- `GET /appearance/me` → `{ base_skin: { model_type, colors, skin_texture_base64, updated_at }, equipped: [{ slot, item_id, name, description, image_url, category }] }`. Если пользователь ещё не сохранял настройки, сервер возвращает бесплатные defaults и пустую экипировку.
+- `PUT /appearance/me` тело `{ "base_skin": { "model_type":"classic|slim", "colors":{"skin":"#e6bb93","hair":"#e6ddc3","outfit":"#eee8db","detail":"#e8b94e","eyes":"#55ad63"}, "skin_texture_base64": "...", "clear_skin_texture": false } }` → `{ base_skin: ... }`. Поле текстуры необязательно: Base64 PNG, 64×64, до 90 KiB бинарных данных. Не передавай `clear_skin_texture` для сохранения; при явном `true` ранее сохранённая текстура удаляется (поле становится NULL). Бесплатный базовый скин никогда не покупается.
 - `PUT /appearance/me/equipment/{slot}` тело `{ item_id }` → экипировать принадлежащий косметический товар. Повторное назначение слота заменяет старое.
 - `DELETE /appearance/me/equipment/{slot}` → снять предмет.
 - `GET /users/{username}/public-profile` → публичные `username`, `bio`, `base_skin`, `equipped`, `public_stats`, `achievements`. Никогда не возвращать учётные данные/сессии.
 
-Слоты: `hat`, `hair`, `outfit`, `face`, `shoes`, `back`, `jewelry`, `special`. Сервер проверяет принадлежность предмета, категорию, слот и конфликтующие слоты.
+Слоты: `hat`, `hair`, `outfit`, `face`, `shoes`, `back`, `jewelry`, `special`. Сервер проверяет принадлежность предмета через `user_items`, тип `cosmetic` и `shop_items.equipment_slot`. PUT того же слота атомарно заменяет экипированный item_id; DELETE снимает только запись `user_equipment`, владение остаётся в `user_items`. Сервер проверяет конфликты слотов.
 
 ### Магазин и инвентарь
 
-- `GET /shop/items?category=&owned=false` → `{ items: [{ id, name, description, image_url, category, item_type, price, owned }] }`. По умолчанию только доступные предметы.
-- `GET /shop/inventory?category=` → `{ items: [{ id, name, description, image_url, category, item_type, purchased_at, equipped_slot }] }`.
+- `GET /shop/items?category=&owned=false` → `{ items: [{ id, name, description, image_url, category, item_type, equipment_slot, price, owned }] }`. По умолчанию только доступные предметы (фронтенд также исключает owned, если текущая реализация возвращает общий каталог).
+- `GET /shop/inventory?category=` → `{ items: [{ id, name, description, image_url, category, item_type, equipment_slot, purchased_at, equipped_slot }] }`.
 - `POST /shop/items/{item_id}/purchase` → атомарно `{ message, item, pm_balance }`; `409` при повторной покупке уникальной косметики.
 
-Совместимость: существующий `/shop/items` и `/shop/inventory` должны сохранить текущие поля ответа; новые поля добавляются обратно совместимо. Точный текущий wrapper сверить с реализацией `shop_repository.py`/`shop_service.py` при внедрении.
+Совместимость: существующий `/shop/items` и `/shop/inventory` должны сохранить текущие поля ответа; новые `category`, `item_type`, `equipment_slot`, `equipped_slot` добавляются обратно совместимо. Полные версии `shop_repository.py` и `shop_service.py` подготовлены в handoff. Серверная покупка уже блокирует строку пользователя, проверяет повторное владение и баланс и записывает списание и `user_items` в транзакции. Этот код не должен заменяться frontend-проверкой.
 
 ### Кликер
 

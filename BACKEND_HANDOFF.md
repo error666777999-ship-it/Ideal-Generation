@@ -12,6 +12,8 @@ FastAPI разделяет HTTP-обработчики, сервисы, Pydantic
 - `handoff/backend/app/services/appearance_service.py` → скопировать в `backend/app/services/appearance_service.py`
 - `handoff/backend/app/schemas/appearance.py` → скопировать в `backend/app/schemas/appearance.py`
 - `handoff/backend/app/repositories/appearance_repository.py` → скопировать в `backend/app/repositories/appearance_repository.py`
+- `handoff/backend/app/repositories/shop_repository.py` → полная версия `backend/app/repositories/shop_repository.py` с дополнительными полями товара и `equipped_slot` в инвентаре
+- `handoff/backend/app/services/shop_service.py` → полная копия текущего `backend/app/services/shop_service.py`; существующая транзакционная проверка баланса, повторной покупки и владения сохраняется
 - `handoff/backend/app/routers/profile.py` → скопировать в `backend/app/routers/profile.py`
 - `handoff/backend/app/services/profile_service.py` → скопировать в `backend/app/services/profile_service.py`
 - `handoff/backend/app/schemas/profile.py` → скопировать в `backend/app/schemas/profile.py`
@@ -49,3 +51,11 @@ app.include_router(profile.router)
 Clicker router уже включён в приложении; его handoff-версия сохраняет `POST /clicker/click` и добавляет `GET /clicker/state`.
 
 Backend проекта не изменён. Подготовленные файлы — исходники для ручной передачи/интеграции. Проверьте их на staging после копирования. Восстановление здоровья и создание/изменение публичных профилей не реализованы этими модулями; UI не должен притворяться, что такие операции сохранены.
+
+## Этап 3: скин, текстура, инвентарь и экипировка
+
+Для бесплатной модели хранятся `model_type` и палитра. Для пользовательского PNG 64×64 колонка `player_appearance.skin_texture BYTEA` добавлена миграцией `backend/migrations/0003_player_skin_texture.sql` только в Neon `development`. GET возвращает текстуру в Base64 как `base_skin.skin_texture_base64`; PUT принимает `{"base_skin":{"model_type":"classic|slim","colors":{},"skin_texture_base64":"..."}}`. Backend-модули остаются только в `handoff/backend/app/`; существующие `backend/app/**` не менялись.
+
+Скопировать актуальные версии файлов из `handoff/backend/app/routers/appearance.py`, `schemas/appearance.py`, `services/appearance_service.py`, `repositories/appearance_repository.py`, `repositories/shop_repository.py`, `services/shop_service.py` по соответствующим путям `backend/app/` и подключить `appearance.router` в `backend/app/main.py` (пример выше). Изменение схемы БД уже внесено на dev; миграция повторно безопасна благодаря `IF NOT EXISTS`.
+
+Перед публикацией проверить лимит тела запроса reverse proxy для Base64 PNG, регистрацию router, GET/PUT appearance, проверку владения `user_items`, замену предмета в том же слоте, удаление экипировки без удаления владения, недостаточный баланс и повторную покупку через существующий shop API. Для товаров без `equipment_slot` интерфейс не разрешает экипировку. Существующие товары не размечались автоматически, чтобы не присваивать категории наугад.

@@ -13,7 +13,8 @@ def get_me(user: dict) -> dict:
 
 def update_base(user: dict, data) -> dict:
     return appearance_repository.save_base_skin(
-        user["id"], data.model_type, data.colors
+        user["id"], data.model_type, data.colors, data.skin_texture_base64,
+        data.clear_skin_texture
     )
 
 

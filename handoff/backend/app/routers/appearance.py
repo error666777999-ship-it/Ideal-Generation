@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.dependencies import get_current_user
-from app.schemas.appearance import BaseSkinUpdate, EquipItem
+from app.schemas.appearance import AppearanceUpdate, EquipItem
 from app.services import appearance_service
 
 router = APIRouter(prefix="/appearance", tags=["Appearance"])
@@ -20,8 +20,8 @@ def get_my_appearance(user: dict = Depends(get_current_user)):
 
 
 @router.put("/me")
-def update_my_base_skin(data: BaseSkinUpdate, user: dict = Depends(get_current_user)):
-    return {"base_skin": appearance_service.update_base(user, data)}
+def update_my_base_skin(data: AppearanceUpdate, user: dict = Depends(get_current_user)):
+    return {"base_skin": appearance_service.update_base(user, data.base_skin)}
 
 
 @router.put("/me/equipment/{slot}")

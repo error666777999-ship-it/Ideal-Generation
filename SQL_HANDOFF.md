@@ -58,3 +58,18 @@ COMMIT;
 ## Выполненная additive migration 0002
 
 `backend/migrations/0002_user_avatar.sql` добавляет `users.avatar_id text NOT NULL DEFAULT 'avatar-01'`. Применена только в `development`; все существующие аккаунты получают бесплатный дефолтный avatar ID без изменения их пароля, роли, баланса или профиля.
+
+## Additive migration 0003 — стандартная текстура скина
+
+Применена только в Neon `students / development / ideal_generation / public`, проект `old-base-27428410`, ветка `br-divine-thunder-arcllo0y`.
+
+```sql
+BEGIN;
+ALTER TABLE public.player_appearance
+  ADD COLUMN IF NOT EXISTS skin_texture bytea;
+COMMIT;
+```
+
+Проверка после миграции подтвердила колонку `skin_texture`, тип `bytea`, nullable `YES`; в `player_appearance` было 0 строк. Это добавление nullable-поля: строки, пользовательские данные и main не изменялись. Python handoff валидирует сигнатуру PNG, IHDR и размер 64×64 до 90 KiB; фронтенд проверяет PNG и размер изображения перед показом. Структурная миграция также записана в `backend/migrations/0003_player_skin_texture.sql`.
+
+Фактическая проверка каталога после миграции: `users=6`, `user_items=5`, `shop_items=4`, `user_equipment=0`, `player_appearance=0`. Все 4 `shop_items` имеют `category='special'`, `item_type='cosmetic'`, `equipment_slot IS NULL`; в каталоге есть тестовые/заглушечные записи (`Тестовый предмет`, `string`, `4`), активны 3 из 4. Значения и пользовательские данные не менялись. Сейчас ни один товар нельзя надеть из-за пустого слота, а категории/описания каталога требуют ручного наполнения реальными товарами. Покупка использует существующий shop API и серверную проверку баланса.
