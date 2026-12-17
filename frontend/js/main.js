@@ -287,6 +287,7 @@ async function loadPm(){
 }
 let sharonHp=100,sharonLastClick=0,sharonBurst=0,sharonHealTimer=null,sharonMood="calm",sharonClicks=0,sharonMoodTimer=null;
 const SHARON_MOODS={
+  exhausted:{label:"Обессиленная",message:"Шэрон совсем обессилела. Ей нужно восстановиться."},
   calm:{label:"Спокойная",message:"Шэрон спокойно отдыхает на полянке."},
   happy:{label:"Радостная",message:"Шэрон рада тебя видеть!"},
   surprised:{label:"Удивлённая",message:"Ого! Шэрон удивилась твоей скорости."},
@@ -294,9 +295,20 @@ const SHARON_MOODS={
   hurt:{label:"Обиженная",message:"Шэрон обиделась. Пожалуйста, будь аккуратнее."},
   scared:{label:"Испуганная",message:"Шэрон испугалась. Ей нужна передышка."}
 };
-function facePortraitSvg(){
- return '<svg class="sharon-face-svg" id="sharonFacePortrait" data-mood="calm" viewBox="0 0 220 190" role="img" aria-label="Выражение лица Шэрон"><path d="M35 98Q15 18 105 12Q203 7 190 105L184 155 42 155Z" fill="#c99b73"/><path d="M48 80Q49 25 111 24Q174 20 178 84L168 139Q151 174 111 174Q66 169 51 135Z" fill="#f4c6a9"/><path d="M32 93Q16 25 81 9L108 6 96 71 69 104 50 138 34 125Z" fill="#f0c99e"/><path d="M95 9Q157 -2 188 55L181 104 160 82 148 43 124 88 105 53 82 98 68 58Z" fill="#e5b98e"/><path d="M63 88Q82 72 99 88" class="face-brow"/><path d="M125 88Q145 72 162 89" class="face-brow"/><ellipse cx="82" cy="105" rx="15" ry="19" class="face-eye"/><ellipse cx="145" cy="105" rx="15" ry="19" class="face-eye"/><ellipse cx="84" cy="108" rx="7" ry="13" fill="#3d865e"/><ellipse cx="147" cy="108" rx="7" ry="13" fill="#3d865e"/><circle cx="87" cy="101" r="4" fill="white"/><circle cx="150" cy="101" r="4" fill="white"/><path d="M111 108l-7 22 12 1" fill="none" stroke="#c58d7d" stroke-width="3" stroke-linecap="round"/><path d="M91 145Q111 158 132 144" class="face-mouth"/><ellipse cx="63" cy="132" rx="13" ry="6" fill="#e99591" opacity=".35"/><ellipse cx="160" cy="132" rx="13" ry="6" fill="#e99591" opacity=".35"/></svg>';
+function sharonImageName(mood){
+ const names={calm:"calm",happy:"happy",surprised:"surprised",tired:"tired",hurt:"offended",scared:"scared",exhausted:"exhausted"};
+ return names[mood]||"calm";
 }
+function facePortraitImage(){
+ return '<img class="sharon-face-image" id="sharonFacePortrait" src="assets/sharon/calm.png" alt="Лицо Шэрон">';
+}
+function syncSharonArtwork(){
+ const name=sharonImageName(sharonMood),src="assets/sharon/"+name+".png";
+ const main=$("#sharonMainImage"),face=$("#sharonFacePortrait");
+ if(main&&main.dataset.mood!==sharonMood){main.dataset.mood=sharonMood;main.classList.add("is-changing");const next=new Image();next.onload=()=>{main.src=src;requestAnimationFrame(()=>main.classList.remove("is-changing"));};next.onerror=()=>main.classList.remove("is-changing");next.src=src;}
+ if(face&&face.dataset.mood!==sharonMood){face.dataset.mood=sharonMood;face.classList.add("is-changing");const nextFace=new Image();nextFace.onload=()=>{face.src=src;requestAnimationFrame(()=>face.classList.remove("is-changing"));};nextFace.onerror=()=>face.classList.remove("is-changing");nextFace.src=src;}
+}
+
 function updateSharonHealth(){
  const bar=$("#sharonHpBar"),label=$("#sharonHpText"),stage=document.querySelector(".clicker-showcase");
  if(bar)bar.style.width=sharonHp+"%";
@@ -304,7 +316,7 @@ function updateSharonHealth(){
  if(stage)stage.classList.toggle("sharon-critical",sharonHp<=20);
  const mood=SHARON_MOODS[sharonMood]||SHARON_MOODS.calm;
  const hpMood=$("#sharonMoodLabel");if(hpMood)hpMood.textContent=mood.label;
- const face=$("#sharonFacePortrait");if(face)face.dataset.mood=sharonMood;
+ syncSharonArtwork();
  const moodText=$("#sharonMood");if(moodText)moodText.textContent=mood.message;
  document.querySelectorAll("[data-sharon-mood]").forEach(el=>el.classList.toggle("active",el.dataset.sharonMood===sharonMood));
  const goalBar=document.querySelector(".daily-progress i"),goalText=document.querySelector(".clicker-daily-goal p"),goalCount=document.querySelector(".clicker-daily-goal small");const progress=Math.min(100,Math.round(sharonClicks/1000*100));if(goalBar)goalBar.style.width=progress+"%";if(goalText)goalText.textContent="Добудь 1 000 ПМ · "+sharonClicks.toLocaleString("ru-RU")+" / 1 000";if(goalCount)goalCount.textContent=progress>=100?"Цель выполнена! Награда +100 ПМ":"Прогресс: "+progress+"% · Награда +100 ПМ";
@@ -320,7 +332,9 @@ function setSharonMood(mood,message,temporary=false){
 }
 function refreshSharonMood(){
  const now=Date.now();
- if(sharonHp<=15)setSharonMood("scared",SHARON_MOODS.scared.message);
+ if(sharonHp<=0)setSharonMood("exhausted","Шэрон совсем обессилела. Ей нужно восстановиться.");
+ else if(sharonHp<=0)setSharonMood("exhausted","Шэрон совсем обессилела. Ей нужно восстановиться.");
+ else if(sharonHp<=15)setSharonMood("scared",SHARON_MOODS.scared.message);
  else if(sharonHp<=35)setSharonMood("hurt",SHARON_MOODS.hurt.message);
  else if(sharonHp<=60)setSharonMood("tired",SHARON_MOODS.tired.message);
  else if(now-sharonLastClick<1800)setSharonMood("happy",SHARON_MOODS.happy.message);
@@ -442,8 +456,8 @@ async function renderFeature(view) {
   const panel=$("#featurePanel");
   if(view==="clicker"){
     loadSharonState();
-    panel.innerHTML='<div class="feature-heading clicker-title"><span>МИНИ-ИГРА</span><h1>Кликер Шэрон</h1><p>Помоги Шэрон добывать первоначальную материю, но следи за её состоянием.</p></div><div class="clicker-showcase" data-mood="calm"><div class="clicker-art-panel"><img src="assets/clicker-character.svg?v=20261217" alt="Шэрон из Последней Реальности" class="clicker-art-character"><div class="clicker-speech-bubble" id="sharonSpeech">Шэрон рада тебя видеть! <span>♡</span></div></div><section class="clicker-stage"><div class="clicker-balance-label">ТВОЙ БАЛАНС</div><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>ПМ</small></div><div class="sharon-health"><div class="sharon-health-top"><span>СОСТОЯНИЕ ШЭРОН</span><b id="sharonHpText">100 / 100</b></div><div class="sharon-health-track"><i id="sharonHpBar"></i></div></div><div class="sharon-face-card"><div class="sharon-face-heading"><span>СЕЙЧАС ШЭРОН</span><b id="sharonMoodLabel">Спокойная</b></div><div class="sharon-face-portrait">'+facePortraitSvg()+'</div><p id="sharonMood">Шэрон спокойно отдыхает на полянке.</p><span id="sharonDamageFloat" class="sharon-damage-float">−1</span></div><button class="sharon-button" id="clickSharon"><span class="click-pointer">✦</span><strong>Клик!</strong><small>+1 ПМ · −1 здоровье</small></button><div class="clicker-stats"><div><span>✦</span><small>ЗА КЛИК</small><b>+1 ПМ</b></div><div><span>♡</span><small>ЗДОРОВЬЕ</small><b>−1 / клик</b></div></div><div class="clicker-moods"><b>НАСТРОЕНИЕ ШЭРОН</b><button type="button" data-sharon-mood="calm" disabled>☺<small>Спокойная</small></button><button type="button" data-sharon-mood="happy" disabled>♡<small>Радостная</small></button><button type="button" data-sharon-mood="surprised" disabled>！<small>Удивлённая</small></button><button type="button" data-sharon-mood="tired" disabled>☾<small>Уставшая</small></button><button type="button" data-sharon-mood="hurt" disabled>♡<small>Обиженная</small></button><button type="button" data-sharon-mood="scared" disabled>!<small>Испуганная</small></button></div><p class="muted-small" id="clickerMessage"></p></section><section class="clicker-shop"><div class="clicker-shop-heading"><span>✧</span><div><h2>Магазин</h2><p>Улучши свои возможности</p></div></div><div class="clicker-shop-tabs"><span class="active">Бустеры</span><span>Аксессуары</span><span>Скины</span><span>Особые</span></div><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div><div class="clicker-daily-goal"><b>✥　Ежедневная цель</b><p>Добудь 1 000 ПМ</p><div class="daily-progress"><i></i></div><small>Награда: +100 ПМ</small></div><a class="clicker-shop-link" href="#" data-view="shop">Открыть весь магазин →</a></section></div>';
-    await loadPm();await loadShopItems("#clickerShopItems");updateSharonHealth();refreshSharonMood();startSharonIdle();if(sharonHp<=0)startSharonRecovery();return;
+    panel.innerHTML='<div class="feature-heading clicker-title"><span>МИНИ-ИГРА</span><h1>Кликер Шэрон</h1><p>Помоги Шэрон добывать первоначальную материю, но следи за её состоянием.</p></div><div class="clicker-showcase" data-mood="calm"><div class="clicker-art-panel"><img id="sharonMainImage" data-mood="calm" src="assets/sharon/calm.png" alt="Шэрон из Последней Реальности" class="clicker-art-character"><div class="clicker-speech-bubble" id="sharonSpeech">Шэрон рада тебя видеть! <span>♡</span></div></div><section class="clicker-stage"><div class="clicker-balance-label">ТВОЙ БАЛАНС</div><div class="pm-balance large"><span class="pm-crystal">◆</span><strong id="pmBalance">—</strong><small>ПМ</small></div><div class="sharon-health"><div class="sharon-health-top"><span>СОСТОЯНИЕ ШЭРОН</span><b id="sharonHpText">100 / 100</b></div><div class="sharon-health-track"><i id="sharonHpBar"></i></div></div><div class="sharon-face-card"><div class="sharon-face-heading"><span>СЕЙЧАС ШЭРОН</span><b id="sharonMoodLabel">Спокойная</b></div><div class="sharon-face-portrait">'+facePortraitImage()+'</div><p id="sharonMood">Шэрон спокойно отдыхает на полянке.</p><span id="sharonDamageFloat" class="sharon-damage-float">−1</span></div><button class="sharon-button" id="clickSharon"><span class="click-pointer">✦</span><strong>Клик!</strong><small>+1 ПМ · −1 здоровье</small></button><div class="clicker-stats"><div><span>✦</span><small>ЗА КЛИК</small><b>+1 ПМ</b></div><div><span>♡</span><small>ЗДОРОВЬЕ</small><b>−1 / клик</b></div></div><div class="clicker-moods"><b>НАСТРОЕНИЕ ШЭРОН</b><button type="button" data-sharon-mood="calm" disabled>☺<small>Спокойная</small></button><button type="button" data-sharon-mood="happy" disabled>♡<small>Радостная</small></button><button type="button" data-sharon-mood="surprised" disabled>！<small>Удивлённая</small></button><button type="button" data-sharon-mood="tired" disabled>☾<small>Уставшая</small></button><button type="button" data-sharon-mood="hurt" disabled>♡<small>Обиженная</small></button><button type="button" data-sharon-mood="scared" disabled>!<small>Испуганная</small></button></div><p class="muted-small" id="clickerMessage"></p></section><section class="clicker-shop"><div class="clicker-shop-heading"><span>✧</span><div><h2>Магазин</h2><p>Улучши свои возможности</p></div></div><div class="clicker-shop-tabs"><span class="active">Бустеры</span><span>Аксессуары</span><span>Скины</span><span>Особые</span></div><div id="clickerShopItems" class="shop-grid compact">Загрузка...</div><div class="clicker-daily-goal"><b>✥　Ежедневная цель</b><p>Добудь 1 000 ПМ</p><div class="daily-progress"><i></i></div><small>Награда: +100 ПМ</small></div><a class="clicker-shop-link" href="#" data-view="shop">Открыть весь магазин →</a></section></div>';
+    await loadPm();await loadShopItems("#clickerShopItems");updateSharonHealth();refreshSharonMood();document.querySelectorAll(".clicker-showcase img").forEach(img=>{const moodNames=["calm","happy","surprised","tired","offended","scared","exhausted"];moodNames.forEach(name=>{const preload=new Image();preload.src="assets/sharon/"+name+".png";});});startSharonIdle();if(sharonHp<=0)startSharonRecovery();return;
   }
   if(view==="shop"){
     panel.innerHTML='<div class="feature-heading"><span>ЗА ПМ</span><h1>Магазин</h1><p>Покупай предметы и аксессуары за первоначальную материю.</p></div><div class="shop-toolbar"><button class="feature-tab active" data-shop-tab="catalog">Каталог</button><button class="feature-tab" data-shop-tab="inventory">Мой инвентарь</button></div><div id="shopContent" class="shop-grid">Загрузка...</div>';
