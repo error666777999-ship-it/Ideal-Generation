@@ -12,6 +12,11 @@ FastAPI разделяет HTTP-обработчики, сервисы, Pydantic
 - `handoff/backend/app/services/appearance_service.py` → скопировать в `backend/app/services/appearance_service.py`
 - `handoff/backend/app/schemas/appearance.py` → скопировать в `backend/app/schemas/appearance.py`
 - `handoff/backend/app/repositories/appearance_repository.py` → скопировать в `backend/app/repositories/appearance_repository.py`
+- `handoff/backend/app/routers/profile.py` → скопировать в `backend/app/routers/profile.py`
+- `handoff/backend/app/services/profile_service.py` → скопировать в `backend/app/services/profile_service.py`
+- `handoff/backend/app/schemas/profile.py` → скопировать в `backend/app/schemas/profile.py`
+- `handoff/backend/app/repositories/profile_repository.py` → скопировать в `backend/app/repositories/profile_repository.py`
+- `handoff/backend/app/data/avatars.json` → скопировать в `backend/app/data/avatars.json`
 - `handoff/backend/app/routers/clicker.py` → полная замена `backend/app/routers/clicker.py`
 - `handoff/backend/app/services/clicker_service.py` → полная замена `backend/app/services/clicker_service.py`
 - `handoff/backend/app/repositories/clicker_repository.py` → полная замена `backend/app/repositories/clicker_repository.py`
@@ -35,8 +40,10 @@ FastAPI разделяет HTTP-обработчики, сервисы, Pydantic
 
 ```python
 from app.routers import appearance
+from app.routers import profile
 
 app.include_router(appearance.router)
+app.include_router(profile.router)
 ```
 
 Clicker router уже включён в приложении; его handoff-версия сохраняет `POST /clicker/click` и добавляет `GET /clicker/state`.

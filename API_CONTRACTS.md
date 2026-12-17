@@ -17,6 +17,15 @@
 
 ## Предлагаемые endpoints
 
+### Профиль и бесплатные аватарки
+
+- `PUT /me/profile` `{ "avatar_id":"avatar-01", "bio":"..." }` → `{ id, username, bio, avatar_id }`. Сервер проверяет `avatar_id` по allowlist `backend/app/data/avatars.json`; выбор бесплатный, без операций с ПМ.
+- `GET /users/{username}/public-profile` → `{ username, bio, role, avatar_id, public_stats, base_skin, equipped }`. Выбирать только публичные поля; не возвращать `password_hash`, session tokens или внутренний `id`.
+- Статистика включает видимые публикации и завершённые викторины; приватные записи и скрытые публикации не включать.
+- Для отображения аватарок в существующих ленте/комментариях постепенно добавить публичное поле `author_avatar_id` в ответы `GET /posts`, `GET /posts/{id}/comments` и связанные списки. Не возвращать URL, присланные произвольным пользователем; фронтенд формирует путь из allowlist ID.
+
+Список файлов Python и схема JSON аватаров лежат в `handoff/backend/app/` и предназначены для ручного переноса. Текущий UI хранит выбор локально только до появления этих маршрутов.
+
 ### Персональный образ и экипировка
 
 - `GET /appearance/me` → `{ base_skin: { model_type, colors }, equipped: [{ slot, item_id, name, image_url }] }`

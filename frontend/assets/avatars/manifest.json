@@ -1,0 +1,194 @@
+[
+  {
+    "id": "avatar-01",
+    "name": "Лея",
+    "src": "assets/avatars/avatar-01.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-02",
+    "name": "Мира",
+    "src": "assets/avatars/avatar-02.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-03",
+    "name": "Рин",
+    "src": "assets/avatars/avatar-03.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-04",
+    "name": "Нова",
+    "src": "assets/avatars/avatar-04.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-05",
+    "name": "Сая",
+    "src": "assets/avatars/avatar-05.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-06",
+    "name": "Эли",
+    "src": "assets/avatars/avatar-06.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-07",
+    "name": "Кай",
+    "src": "assets/avatars/avatar-07.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-08",
+    "name": "Тори",
+    "src": "assets/avatars/avatar-08.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-09",
+    "name": "Ари",
+    "src": "assets/avatars/avatar-09.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-10",
+    "name": "Фэй",
+    "src": "assets/avatars/avatar-10.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-11",
+    "name": "Юна",
+    "src": "assets/avatars/avatar-11.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-12",
+    "name": "Лио",
+    "src": "assets/avatars/avatar-12.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-13",
+    "name": "Мэй",
+    "src": "assets/avatars/avatar-13.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-14",
+    "name": "Рэй",
+    "src": "assets/avatars/avatar-14.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-15",
+    "name": "Зоя",
+    "src": "assets/avatars/avatar-15.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-16",
+    "name": "Иви",
+    "src": "assets/avatars/avatar-16.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-17",
+    "name": "Нико",
+    "src": "assets/avatars/avatar-17.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-18",
+    "name": "Ася",
+    "src": "assets/avatars/avatar-18.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-19",
+    "name": "Тэм",
+    "src": "assets/avatars/avatar-19.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-20",
+    "name": "Кира",
+    "src": "assets/avatars/avatar-20.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-21",
+    "name": "Ори",
+    "src": "assets/avatars/avatar-21.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-22",
+    "name": "Люми",
+    "src": "assets/avatars/avatar-22.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-23",
+    "name": "Ро",
+    "src": "assets/avatars/avatar-23.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-24",
+    "name": "Эн",
+    "src": "assets/avatars/avatar-24.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-25",
+    "name": "Тая",
+    "src": "assets/avatars/avatar-25.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-26",
+    "name": "Ян",
+    "src": "assets/avatars/avatar-26.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-27",
+    "name": "Сол",
+    "src": "assets/avatars/avatar-27.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-28",
+    "name": "Вега",
+    "src": "assets/avatars/avatar-28.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-29",
+    "name": "Мика",
+    "src": "assets/avatars/avatar-29.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-30",
+    "name": "Ирис",
+    "src": "assets/avatars/avatar-30.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-31",
+    "name": "Руми",
+    "src": "assets/avatars/avatar-31.svg",
+    "free": true
+  },
+  {
+    "id": "avatar-32",
+    "name": "Кэс",
+    "src": "assets/avatars/avatar-32.svg",
+    "free": true
+  }
+]

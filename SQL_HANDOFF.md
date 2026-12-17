@@ -54,3 +54,7 @@ COMMIT;
 - The database cannot express that cross-table ownership invariant with the proposed simple FK. Enforce it transactionally in the repository; consider a trigger only if future operational needs justify it.
 - Bootstrap `shop_items` categories and actual catalog assets require a reviewed content mapping. Do not infer category from names or create fictional records.
 - Post-migration verification: `users=6`, `user_items=5`, `shop_items=4`; new tables `player_appearance`, `user_equipment`, `clicker_state` each contain 0 rows. Constraints/indexes were re-read from Neon and match the migration. `main` remains untouched.
+
+## Выполненная additive migration 0002
+
+`backend/migrations/0002_user_avatar.sql` добавляет `users.avatar_id text NOT NULL DEFAULT 'avatar-01'`. Применена только в `development`; все существующие аккаунты получают бесплатный дефолтный avatar ID без изменения их пароля, роли, баланса или профиля.

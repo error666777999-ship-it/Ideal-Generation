@@ -27,6 +27,19 @@ function escapeHtml(value = "") {
   }[char]));
 }
 
+function avatarForUser(name, apiAvatar = null, className = "") {
+  let src = null;
+  if (typeof apiAvatar === "string" && /^avatar-\d{2,}$/.test(apiAvatar)) src = `assets/avatars/${apiAvatar}.svg`;
+  else if (typeof apiAvatar === "string" && (apiAvatar.startsWith("https://") || /^assets\/avatars\/avatar-\d+\.svg$/.test(apiAvatar))) src = apiAvatar;
+  else if (state.username && name === state.username) {
+    const chosen = localStorage.getItem(`ig_v2_avatar_${state.username}`) || "avatar-01";
+    if (/^avatar-\d{2,}$/.test(chosen)) src = `assets/avatars/${chosen}.svg`;
+  }
+  return src
+    ? `<img class="${className}" src="${escapeHtml(src)}" alt="Аватар ${escapeHtml(name)}">`
+    : `<span class="${className} avatar-fallback" aria-hidden="true">${escapeHtml(String(name || "?").slice(0, 1).toUpperCase())}</span>`;
+}
+
 async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
@@ -67,7 +80,9 @@ function setUser(username) {
   if (username) localStorage.setItem("ig_username", username);
   else localStorage.removeItem("ig_username");
   $("#sidebarUsername").textContent = username || "Гость";
-  $("#sidebarAvatar").textContent = username ? username[0].toUpperCase() : "?";
+  $("#sidebarAvatar").innerHTML = avatarForUser(username || "?");
+  const headerAvatar = $("#headerUserAvatar");
+  if (headerAvatar) headerAvatar.innerHTML = username ? avatarForUser(username) : "";
   $("#sidebarStatus").textContent = username ? "В сети" : "Не авторизован";
   $("#topAuth").textContent = username ? "Выйти" : "Войти";
   $("#openAuth").title = username ? "Выйти из аккаунта" : "Войти или зарегистрироваться";
@@ -193,6 +208,7 @@ function renderPosts(posts, append = false) {
 
 function postCard(post) {
   const author = post.author || post.username || "Участник";
+  const authorAvatar = avatarForUser(author, post.author_avatar || post.author_avatar_id, "post-avatar-image");
   const season = post.season || "Сообщество";
   const title = escapeHtml(post.title || "Без названия");
   const body = escapeHtml(post.body || "");
@@ -209,7 +225,7 @@ function postCard(post) {
       <button class="vote-button vote-down" data-reaction="-1" title="Не нравится" aria-label="Не нравится">▼ <span>${dislikes}</span></button>
     </div>
     <div class="post-main">
-      <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span><span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
+      <div class="post-topline"><span class="subreddit-dot">${escapeHtml(season[0] || "И")}</span>${authorAvatar}<span class="post-author">u/${escapeHtml(author)}</span><span>·</span><span>${formatDate(post.created_at)}</span></div>
       <div class="post-content-row">
         <div class="post-copy">
           <h3 class="post-title"><button class="post-open-title" data-open-post="${post.id}">${title}</button></h3>
@@ -265,7 +281,7 @@ async function loadComments(postId, box) {
   try {
     const comments = await api(`/posts/${postId}/comments?limit=50&sort=oldest`);
     list.innerHTML = comments.length
-      ? comments.map(comment => `<div class="comment-row"><strong>${escapeHtml(comment.author || comment.username || "Участник")}</strong>${escapeHtml(comment.body)}</div>`).join("")
+      ? comments.map(comment => { const author=comment.author || comment.username || "Участник"; return `<div class="comment-row">${avatarForUser(author,comment.author_avatar || comment.author_avatar_id,"comment-avatar-image")}<strong>${escapeHtml(author)}</strong>${escapeHtml(comment.body)}</div>`; }).join("")
       : '<div class="comment-row">Комментариев пока нет. Начни обсуждение!</div>';
   } catch (error) { list.textContent = `Не удалось загрузить комментарии: ${error.message}`; }
 }
