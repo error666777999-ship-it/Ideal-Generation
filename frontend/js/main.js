@@ -333,7 +333,7 @@ function setSharonMood(mood,message,temporary=false){
 function refreshSharonMood(){
  const now=Date.now();
  if(sharonHp<=0)setSharonMood("exhausted","Шэрон совсем обессилела. Ей нужно восстановиться.");
- else if(sharonHp<=0)setSharonMood("exhausted","Шэрон совсем обессилела. Ей нужно восстановиться.");
+ else if(sharonHp<=0)setSharonMood("exhausted",SHARON_MOODS.exhausted.message);
  else if(sharonHp<=15)setSharonMood("scared",SHARON_MOODS.scared.message);
  else if(sharonHp<=35)setSharonMood("hurt",SHARON_MOODS.hurt.message);
  else if(sharonHp<=60)setSharonMood("tired",SHARON_MOODS.tired.message);
