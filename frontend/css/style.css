@@ -21,6 +21,7 @@ body.light .topbar{background:rgba(255,255,255,.96)}
 .sidebar-scroll{padding:14px 14px 20px;overflow:auto;flex:1}
 .nav-main{padding-bottom:12px;border-bottom:1px solid var(--line)}
 .side-link,.channel-link{width:100%;height:43px;border:0;border-radius:9px;background:transparent;color:var(--text);display:flex;align-items:center;gap:15px;text-align:left;padding:0 18px;margin:2px 0;font-size:15px}
+.community-sidebar a.side-link{text-decoration:none}
 .side-link>span{width:22px;text-align:center;font-size:22px;color:var(--muted)}
 .side-link:hover,.channel-link:hover{background:var(--card2)}
 .side-link.active{background:linear-gradient(100deg,rgba(150,75,215,.45),rgba(117,55,174,.35));color:white;box-shadow:inset 0 0 0 1px rgba(191,142,255,.15)}
