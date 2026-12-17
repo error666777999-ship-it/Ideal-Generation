@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Альтернативный интерфейс сообщества Идеальное поколение">
+  <title>Идеальное поколение — новая версия</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/generation.css"><script src="js/generation.js" defer></script>
+</head>
+<body>
+<div class="v2-shell">
+  <aside class="v2-sidebar"><a class="v2-brand" href="generation.html"><span>И</span><b>Идеальное<br>поколение</b><i>PREVIEW</i></a>
+    <div class="v2-nav-label">СООБЩЕСТВО</div><nav>
+      <button class="v2-link active" data-page="home"><span>⌂</span>Главная</button><button class="v2-link" data-page="quizzes"><span>▦</span>Викторины</button><button class="v2-link" data-page="polls"><span>◉</span>Опросы</button>
+    </nav><div class="v2-nav-label">ИГРА</div><nav>
+      <button class="v2-link" data-page="clicker"><span>✦</span>Кликер Шэрон</button><button class="v2-link" data-page="shop"><span>◇</span>Магазин</button><button class="v2-link" data-page="inventory"><span>▤</span>Инвентарь</button><button class="v2-link" data-page="character"><span>✧</span>Мой персонаж</button><button class="v2-link" data-page="quests"><span>⚑</span>Задания</button><button class="v2-link" data-page="achievements"><span>♛</span>Достижения</button>
+    </nav><div class="v2-sidebar-bottom"><div class="v2-mini-profile"><div class="v2-avatar" id="navAvatar">ИП</div><div><b id="navName">Гость</b><small id="navStatus">Предпросмотр</small></div><button data-page="account" aria-label="Личный кабинет">↗</button></div><a href="index.html" class="old-version">← Вернуться к текущему сайту</a></div>
+  </aside>
+  <main class="v2-main"><header class="v2-topbar"><div class="crumb">СООБЩЕСТВО <span>/</span> <b id="crumbTitle">Главная</b></div><div class="top-actions"><div class="currency"><span>✦</span><b id="headerBalance">—</b><small>ПМ</small></div><button class="v2-login" id="accountButton">Войти</button></div></header>
+    <div id="v2Content" class="v2-content" aria-live="polite"></div>
+  </main>
+</div>
+<div id="v2Toast" class="v2-toast" role="status"></div>
+</body></html>
