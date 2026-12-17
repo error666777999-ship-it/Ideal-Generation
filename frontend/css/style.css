@@ -451,3 +451,18 @@ form textarea{resize:vertical;line-height:1.6}
 .clicker-showcase[data-mood="happy"] .clicker-speech-bubble{border-color:#e4b6ff}
 .clicker-showcase[data-mood="hurt"] .clicker-speech-bubble,.clicker-showcase[data-mood="scared"] .clicker-speech-bubble{border-color:#d77a91;background:#321b2a}
 .clicker-moods button:disabled{opacity:1}
+
+/* Real Sharon character artwork: use the supplied consistent voxel PNG set */
+.clicker-art-panel{background:radial-gradient(ellipse at 50% 65%,#58376f 0%,#2a1d3d 56%,#1d1728 100%);overflow:hidden}
+.clicker-art-panel:after{content:"";position:absolute;inset:auto 0 0;height:22%;background:linear-gradient(0deg,#211b32aa,transparent);pointer-events:none;z-index:1}
+.clicker-art-character{position:absolute;z-index:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:center bottom;padding:12px 8px 0;filter:drop-shadow(0 12px 16px #08040b88);transition:opacity .18s ease,filter .25s ease,transform .25s ease}
+.clicker-art-character.is-changing{opacity:.08}
+.sharon-face-portrait{width:100%;height:112px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sharon-face-image{width:142px;height:112px;object-fit:cover;object-position:center 17%;filter:drop-shadow(0 5px 10px #08040b99);transition:opacity .18s ease,transform .22s ease}
+.sharon-face-image.is-changing{opacity:0;transform:scale(.94)}
+.clicker-showcase[data-mood="happy"] .clicker-art-character{filter:drop-shadow(0 12px 18px #d38cff55) brightness(1.03)}
+.clicker-showcase[data-mood="surprised"] .clicker-art-character{filter:drop-shadow(0 12px 18px #d38cff66)}
+.clicker-showcase[data-mood="tired"] .clicker-art-character{filter:drop-shadow(0 12px 16px #08040b88) brightness(.94)}
+.clicker-showcase[data-mood="hurt"] .clicker-art-character{filter:drop-shadow(0 12px 16px #08040b88) saturate(.9)}
+.clicker-showcase[data-mood="scared"] .clicker-art-character{filter:drop-shadow(0 12px 16px #08040b88) brightness(.95)}
+.clicker-showcase[data-mood="exhausted"] .clicker-art-character{filter:drop-shadow(0 12px 16px #08040b88) brightness(.82) saturate(.7)}
